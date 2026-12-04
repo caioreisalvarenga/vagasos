@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "./controllers/useAuth";
 import { useTheme } from "./controllers/useTheme";
+import { generatePixPayload } from "./models/pix";
 import { LoginPage } from "./views/pages/LoginPage";
 import { RegisterPage } from "./views/pages/RegisterPage";
 import { ForgotPasswordPage } from "./views/pages/ForgotPasswordPage";
@@ -34,13 +36,28 @@ function Shell({ children }: { children: React.ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [donateOpen, setDonateOpen] = useState(false);
   const [copiedPix, setCopiedPix] = useState(false);
+  const [donateAmount, setDonateAmount] = useState("");
   const menuRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const pixKey = "caioreisalvarenga@gmail.com";
 
+  const parsedAmount = useMemo(() => {
+    const n = Number(donateAmount.replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  }, [donateAmount]);
+
+  const pixPayload = useMemo(() => generatePixPayload({
+    key: pixKey,
+    name: "CAIO ALVARENGA",
+    city: "BRASIL",
+    amount: parsedAmount,
+    description: "Doacao VagaOS",
+    txid: "VAGAOS"
+  }), [parsedAmount]);
+
   const copyPix = async () => {
     try {
-      await navigator.clipboard.writeText(pixKey);
+      await navigator.clipboard.writeText(pixPayload);
       setCopiedPix(true);
       setTimeout(() => setCopiedPix(false), 2000);
     } catch {
@@ -160,7 +177,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       {donateOpen && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm" onClick={() => setDonateOpen(false)} />
-          <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl p-6 sm:p-8">
+          <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setDonateOpen(false)}
               className="absolute top-3 right-3 rounded-lg p-2 text-slate-400 hover:text-white hover:bg-slate-800 transition"
@@ -173,37 +190,51 @@ function Shell({ children }: { children: React.ReactNode }) {
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 text-2xl mb-4">♥</div>
               <h2 className="text-2xl font-extrabold text-white">Faça Uma Doação</h2>
               <p className="text-slate-400 mt-2 text-sm sm:text-base">
-                Apoie o VagaOS com qualquer valor. Sua contribuição ajuda a manter o projeto.
+                O VagaOS foi criado para ajudar pessoas a encontrar oportunidades remotas com mais facilidade. Se esta plataforma te ajudou ou pode ajudar alguém, considere fazer uma doação de qualquer valor. Sua contribuição mantém o projeto vivo e ajuda a alcançar mais pessoas. 💚
               </p>
             </div>
 
-            <div className="mt-6 rounded-xl border border-slate-700 bg-slate-950/60 p-4">
-              <div className="text-xs text-slate-400 mb-1">Chave PIX (e-mail)</div>
-              <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-                <code className="flex-1 break-all rounded-lg bg-slate-800 px-3 py-2 text-emerald-300 text-sm font-semibold">
-                  {pixKey}
-                </code>
+            <div className="mt-6 space-y-4">
+              <label className="block space-y-1">
+                <span className="text-sm font-medium text-slate-300">Valor da doação (R$)</span>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={donateAmount}
+                  onChange={(e) => setDonateAmount(e.target.value)}
+                  placeholder="Ex: 10.00"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2.5 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                />
+                <span className="text-xs text-slate-500">Deixe vazio para gerar PIX sem valor fixo (você define no app do banco).</span>
+              </label>
+
+              <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-4 flex flex-col items-center gap-3">
+                <div className="bg-white p-3 rounded-xl">
+                  <QRCodeSVG value={pixPayload} size={180} includeMargin />
+                </div>
+                <div className="text-xs text-slate-400 text-center">Escaneie o QR Code ou copie o código PIX abaixo</div>
+              </div>
+
+              <div className="rounded-xl border border-slate-700 bg-slate-950/60 p-4">
+                <div className="text-xs text-slate-400 mb-1">PIX Copia e Cola {parsedAmount ? `(R$ ${parsedAmount.toFixed(2)})` : "(qualquer valor)"}</div>
+                <textarea
+                  readOnly
+                  value={pixPayload}
+                  className="w-full h-24 rounded-lg bg-slate-800 px-3 py-2 text-emerald-300 text-xs font-mono break-all resize-none focus:outline-none"
+                />
                 <button
                   onClick={copyPix}
-                  className="rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-4 py-2 text-sm transition"
+                  className="mt-2 w-full rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2.5 text-sm transition"
                 >
-                  {copiedPix ? "Copiado!" : "Copiar chave"}
+                  {copiedPix ? "Copiado!" : "Copiar código PIX"}
                 </button>
               </div>
-            </div>
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 text-center text-xs text-slate-400">
-              <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-3">Qualquer valor</div>
-              <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-3">PIX rápido</div>
-              <div className="rounded-lg border border-slate-800 bg-slate-800/40 p-3">Apoio ao projeto</div>
+              <div className="text-xs text-slate-500 text-center">
+                Chave PIX: <span className="text-slate-300">{pixKey}</span>
+              </div>
             </div>
-
-            <button
-              onClick={() => setDonateOpen(false)}
-              className="mt-6 w-full rounded-lg border border-slate-700 hover:bg-slate-800 text-slate-200 font-medium py-2.5 transition"
-            >
-              Fechar
-            </button>
           </div>
         </div>
       )}
