@@ -40,7 +40,7 @@ Plataforma multiusuário para busca **exclusiva de vagas remotas** no Brasil, an
 - Layout responsivo.
 - Menu hambúrguer com: Home, CV, Configs, Vagas Remotas, Candidaturas.
 - Card de vaga totalmente clicável (abre a vaga); botão **Analisar ATS + PDF** no canto inferior direito do card.
-- Botão **Faça Uma Doação** centralizado no header, abrindo modal responsivo com chave PIX para contribuição de qualquer valor.
+- Botão **Faça Uma Doação** centralizado no header, abrindo modal responsivo com PIX dinâmico (QR Code + copia e cola), permitindo doação de qualquer valor.
 
 ## Estrutura
 
