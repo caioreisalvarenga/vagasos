@@ -1,0 +1,36 @@
+const API = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+
+let accessToken: string | null = null;
+export const setAccessToken = (t: string | null) => {
+  accessToken = t;
+};
+export const getAccessToken = () => accessToken;
+
+async function raw(path: string, init: RequestInit = {}, retry = true): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (!headers.has("Content-Type") && init.body && !isFormData) headers.set("Content-Type", "application/json");
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+
+  const res = await fetch(`${API}${path}`, { ...init, headers, credentials: "include" });
+  if (res.status === 401 && retry && !path.startsWith("/api/auth/")) {
+    const r = await fetch(`${API}/api/auth/refresh`, { method: "POST", credentials: "include" });
+    if (r.ok) {
+      const data = await r.json();
+      setAccessToken(data.accessToken);
+      return raw(path, init, false);
+    }
+    setAccessToken(null);
+  }
+  return res;
+}
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await raw(path, init);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || `Erro ${res.status}`);
+  }
+  if (res.status === 204) return undefined as T;
+  return res.json();
+}

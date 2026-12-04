@@ -1,0 +1,84 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vagaos
+      POSTGRES_USER: vagaos
+      POSTGRES_PASSWORD: vagaos
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vagaos -d vagaos"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgresql://vagaos:vagaos@db:5432/vagaos?schema=public
+      JWT_ACCESS_SECRET: change-me-access-secret-32-chars-minimum
+      JWT_REFRESH_SECRET: change-me-refresh-secret-32-chars-minimum
+      ACCESS_TTL: 15m
+      REFRESH_TTL_DAYS: 7
+      COOKIE_SECURE: "false"
+      WEB_ORIGIN: http://localhost:5173
+      APP_URL: http://localhost:5173
+      WORKER_BASE_URL: http://worker:8000
+      WORKER_INTERNAL_TOKEN: internal-worker-token-change-me
+      MAIL_FROM: "VagaOS <no-reply@vagaos.local>"
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "3001:3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: ./worker
+    environment:
+      WORKER_INTERNAL_TOKEN: internal-worker-token-change-me
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: gemini-2.0-flash
+      PDF_OUTPUT_DIR: /data/pdfs
+    volumes:
+      - worker_data:/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: http://localhost:3001
+    depends_on:
+      - api
+    ports:
+      - "5173:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
+  worker_data:

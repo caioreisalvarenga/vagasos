@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vagaos-config
+  namespace: vagaos
+data:
+  NODE_ENV: "production"
+  PORT: "3001"
+  ACCESS_TTL: "15m"
+  REFRESH_TTL_DAYS: "7"
+  COOKIE_SECURE: "true"
+  WEB_ORIGIN: "https://vagaos.example.com"
+  APP_URL: "https://vagaos.example.com"
+  WORKER_BASE_URL: "http://vagaos-worker:8000"
+  GEMINI_MODEL: "gemini-2.0-flash"
+  PDF_OUTPUT_DIR: "/data/pdfs"

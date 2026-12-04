@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WorkMode {
+  REMOTE
+}
+
+enum Currency {
+  BRL
+  USD
+  EUR
+}
+
+enum SalaryPeriodicity {
+  MONTHLY
+  HOURLY
+  YEARLY
+}
+
+enum ApplicationStatus {
+  NEW
+  ANALYZED
+  PDF_READY
+  QUEUED_APPLY
+  NEEDS_USER_ACTION
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+  FAILED
+}
+
+enum ApplicationActor {
+  USER
+  SYSTEM
+  WORKER
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  name           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  profile        CandidateProfile?
+  refreshTokens  RefreshToken[]
+  resetTokens    PasswordResetToken[]
+  jobs           Job[]
+  analyses       AtsAnalysis[]
+  resumes        GeneratedResume[]
+  applications   Application[]
+  answerRules    AnswerRule[]
+}
+
+model CandidateProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  headline     String?
+  location     String?
+  skills       String[] @default([])
+  baseResume   String   @default("")
+  baseResumeEn String   @default("")
+  preferences  Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  familyId   String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model PasswordResetToken {
+  id         String   @id @default(cuid())
+  userId     String
+  tokenHash  String   @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Job {
+  id                 String            @id @default(cuid())
+  userId             String
+  externalId         String?
+  source             String
+  sourceUrl          String
+  company            String
+  title              String
+  description        String
+  workMode           WorkMode          @default(REMOTE)
+  salaryMin          Int?
+  salaryMax          Int?
+  salaryCurrency     Currency?
+  salaryPeriodicity  SalaryPeriodicity?
+  salaryDisclosed    Boolean           @default(false)
+  postedAt           DateTime?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analyses           AtsAnalysis[]
+  resumes            GeneratedResume[]
+  applications       Application[]
+
+  @@unique([userId, source, sourceUrl])
+  @@index([userId, workMode, postedAt])
+  @@index([userId, salaryMin, salaryMax])
+}
+
+model AtsAnalysis {
+  id              String   @id @default(cuid())
+  userId          String
+  jobId           String
+  score           Int
+  matchedKeywords String[] @default([])
+  missingKeywords String[] @default([])
+  improvements    String[] @default([])
+  tailoredResume  String
+  model           String
+  createdAt       DateTime @default(now())
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job             Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  generatedResumes GeneratedResume[]
+
+  @@index([userId, jobId])
+}
+
+model GeneratedResume {
+  id            String   @id @default(cuid())
+  userId        String
+  jobId         String
+  analysisId    String
+  filePath      String
+  fileName      String
+  createdAt     DateTime @default(now())
+
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job           Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  analysis      AtsAnalysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  applications  Application[]
+
+  @@index([userId, jobId])
+}
+
+model Application {
+  id             String            @id @default(cuid())
+  userId         String
+  jobId          String
+  resumeId       String?
+  status         ApplicationStatus @default(NEW)
+  appliedAt      DateTime?
+  sourcePortal   String
+  salaryExpected Int?
+  notes          String?
+  nextStepAt     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job            Job               @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  resume         GeneratedResume?  @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  events         ApplicationEvent[]
+
+  @@unique([userId, jobId])
+  @@index([userId, status, updatedAt])
+}
+
+model ApplicationEvent {
+  id            String            @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  actor         ApplicationActor
+  reason        String?
+  metadata      Json?
+  createdAt     DateTime          @default(now())
+
+  application   Application       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, createdAt])
+}
+
+model AnswerRule {
+  id        String   @id @default(cuid())
+  userId    String
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

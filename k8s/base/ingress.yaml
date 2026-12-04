@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vagaos-ingress
+  namespace: vagaos
+  annotations:
+    kubernetes.io/ingress.class: nginx
+spec:
+  rules:
+    - host: vagaos.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: vagaos-api
+                port:
+                  number: 3001
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vagaos-web
+                port:
+                  number: 80
