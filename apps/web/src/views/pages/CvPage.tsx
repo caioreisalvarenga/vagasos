@@ -1,25 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useProfile } from "../../controllers/useProfile";
 
 type CvLang = "pt" | "en";
 
 export function CvPage() {
-  const { data, isLoading, save, uploadCv } = useProfile();
+  const { data, isLoading, uploadCv } = useProfile();
   const [lang, setLang] = useState<CvLang>("pt");
-  const [skillsText, setSkillsText] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
-
-  useEffect(() => {
-    if (data?.profile) {
-      setSkillsText((data.profile.skills || []).join(", "));
-    }
-  }, [data]);
-
-  const onSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const skills = skillsText.split(",").map((s) => s.trim()).filter(Boolean);
-    await save.mutateAsync({ skills } as any);
-  };
 
   const onUpload = async (file?: File | null) => {
     if (!file) return;
@@ -48,7 +35,7 @@ export function CvPage() {
         </p>
       </div>
 
-      <form onSubmit={onSave} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6 space-y-5">
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 sm:p-6 space-y-5">
         {isLoading ? (
           <p className="text-slate-400">Carregando...</p>
         ) : (
@@ -94,32 +81,9 @@ export function CvPage() {
                 </p>
               )}
             </div>
-
-            <label className="block space-y-1">
-              <span className="text-sm font-medium text-slate-300">Skills (separadas por vírgula, usadas nos dois currículos)</span>
-              <input
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2.5 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
-                placeholder="PHP, Laravel, React, TypeScript, Docker..."
-                value={skillsText}
-                onChange={(e) => setSkillsText(e.target.value)}
-              />
-            </label>
-
-            {save.error && <p className="text-red-400 text-sm">{(save.error as Error).message}</p>}
-            {save.isSuccess && <p className="text-emerald-400 text-sm">Skills salvas. As notas ATS das vagas serão atualizadas.</p>}
-
-            <div className="flex justify-end">
-              <button
-                type="submit"
-                disabled={save.isPending}
-                className="rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-medium px-5 py-2.5 transition"
-              >
-                {save.isPending ? "Salvando..." : "Salvar"}
-              </button>
-            </div>
           </>
         )}
-      </form>
+      </section>
     </div>
   );
 }
