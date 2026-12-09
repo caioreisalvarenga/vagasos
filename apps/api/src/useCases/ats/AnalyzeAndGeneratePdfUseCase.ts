@@ -72,8 +72,15 @@ export class AnalyzeAndGeneratePdfUseCase {
       update: { resumeId: resume.id }
     });
 
-    await transitionApplication(prisma, appRow.id, userId, ApplicationStatus.ANALYZED, "SYSTEM", "ATS analysis completed");
-    await transitionApplication(prisma, appRow.id, userId, ApplicationStatus.PDF_READY, "SYSTEM", "ATS PDF generated");
+    // Só avança o status quando ele ainda está em um estado inicial.
+    // Se o usuário já marcou como "Candidatou" (ou outro estado avançado),
+    // a análise/PDF não deve tentar voltar o fluxo e gerar conflito.
+    if (appRow.status === ApplicationStatus.NEW) {
+      await transitionApplication(prisma, appRow.id, userId, ApplicationStatus.ANALYZED, "SYSTEM", "ATS analysis completed");
+      await transitionApplication(prisma, appRow.id, userId, ApplicationStatus.PDF_READY, "SYSTEM", "ATS PDF generated");
+    } else if (appRow.status === ApplicationStatus.ANALYZED) {
+      await transitionApplication(prisma, appRow.id, userId, ApplicationStatus.PDF_READY, "SYSTEM", "ATS PDF generated");
+    }
 
     return { analysis, resume, applicationId: appRow.id };
   }
