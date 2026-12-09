@@ -181,43 +181,32 @@ export function RemoteJobsPage() {
     const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
     const rangeEnd = Math.min(currentPage * pageSize, total);
     return (
-      <div className="rounded-2xl border border-slate-800/80 bg-slate-900/30 px-4 py-3.5 sm:px-5">
-        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-          <p className="order-2 text-xs text-slate-500 sm:order-1">
-            Exibindo{" "}
-            <span className="font-semibold tabular-nums text-slate-300">
-              {rangeStart}–{rangeEnd}
-            </span>{" "}
-            de{" "}
-            <span className="font-semibold tabular-nums text-slate-300">
-              {total.toLocaleString("pt-BR")}
-            </span>
+      <div className="mt-2 border-t border-slate-800/80 pt-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-slate-400">
+            <span className="text-slate-500">Resultados</span>{" "}
+            <span className="font-medium tabular-nums text-slate-200">{rangeStart}</span>
+            <span className="text-slate-500"> – </span>
+            <span className="font-medium tabular-nums text-slate-200">{rangeEnd}</span>
+            <span className="text-slate-500"> de </span>
+            <span className="font-medium tabular-nums text-slate-200">{total.toLocaleString("pt-BR")}</span>
           </p>
-          <nav
-            className="order-1 flex flex-wrap items-center justify-center gap-2 sm:order-2"
-            aria-label="Paginação de vagas"
-          >
+          <nav className="flex flex-wrap items-center gap-2" aria-label="Paginação de vagas">
             <button
               type="button"
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage <= 1}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/60 px-4 text-xs font-medium text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/90 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 disabled:pointer-events-none disabled:opacity-35"
-              aria-label="Página anterior"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m15 18-6-6 6-6" />
               </svg>
               Anterior
             </button>
-
-            <div className="flex items-center gap-1 rounded-full border border-slate-800/80 bg-slate-950/40 p-1">
+            <div className="flex items-center gap-1">
               {pageList(currentPage, totalPages).map((p, i) =>
                 p === "…" ? (
-                  <span
-                    key={`gap-${i}`}
-                    className="flex h-8 w-8 items-center justify-center text-slate-500"
-                    aria-hidden
-                  >
+                  <span key={`gap-${i}`} className="px-2 text-slate-500" aria-hidden>
                     …
                   </span>
                 ) : (
@@ -226,10 +215,10 @@ export function RemoteJobsPage() {
                     type="button"
                     onClick={() => goToPage(p)}
                     aria-current={p === currentPage ? "page" : undefined}
-                    className={`inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2.5 text-xs font-semibold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+                    className={`inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-3 text-sm font-semibold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
                       p === currentPage
-                        ? "bg-indigo-500 text-white shadow-md shadow-indigo-950/40"
-                        : "text-slate-400 hover:bg-slate-800/80 hover:text-slate-100"
+                        ? "bg-indigo-600 text-white"
+                        : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
                     }`}
                   >
                     {p}
@@ -237,16 +226,14 @@ export function RemoteJobsPage() {
                 )
               )}
             </div>
-
             <button
               type="button"
               onClick={() => goToPage(currentPage + 1)}
               disabled={currentPage >= totalPages}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/60 px-4 text-xs font-medium text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/90 hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 disabled:pointer-events-none disabled:opacity-35"
-              aria-label="Próxima página"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Próxima
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="m9 18 6-6-6-6" />
               </svg>
             </button>
