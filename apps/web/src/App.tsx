@@ -17,15 +17,37 @@ import { CvPage } from "./views/pages/CvPage";
 
 const qc = new QueryClient();
 
-function ThemeToggle() {
+function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { theme, toggle } = useTheme();
+  const isDark = theme === "dark";
   return (
     <button
       onClick={toggle}
-      className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
-      aria-label="Alternar tema"
+      type="button"
+      className={
+        compact
+          ? "inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/60 text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/80 hover:text-indigo-200"
+          : "inline-flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/80 hover:text-indigo-200"
+      }
+      aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
+      title={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
     >
-      {theme === "dark" ? "Claro" : "Escuro"}
+      {isDark ? (
+        <>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          {!compact && <span>Modo claro</span>}
+        </>
+      ) : (
+        <>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+          {!compact && <span>Modo escuro</span>}
+        </>
+      )}
     </button>
   );
 }
@@ -92,14 +114,14 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950">
+      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl supports-[backdrop-filter]:bg-slate-950/70">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex h-14 items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
+          <div className="flex h-14 items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/50 text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/80 hover:text-slate-100"
                 aria-label="Abrir menu"
                 aria-expanded={menuOpen}
               >
@@ -109,19 +131,27 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
               </button>
-              <Link to="/" className="text-lg font-semibold text-slate-100 tracking-tight">
-                Vaga<span className="text-indigo-400">OS</span>
+              <Link to="/" className="group inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-100">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/10 text-sm font-bold text-indigo-300 ring-1 ring-inset ring-indigo-500/30">
+                  V
+                </span>
+                <span className="hidden sm:inline">Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span></span>
+                <span className="sm:hidden">Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span></span>
               </Link>
             </div>
 
-            <div className="flex items-center justify-end gap-3">
+            <div className="flex items-center justify-end gap-2">
               <button
                 onClick={() => setDonateOpen(true)}
-                className="hidden sm:inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 transition"
+                type="button"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/90 px-3 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500"
               >
-                💚 Doar
+                <span aria-hidden>💚</span>
+                Doar
               </button>
-              <div className="hidden sm:block"><ThemeToggle /></div>
+              <div className="hidden sm:block">
+                <ThemeToggle />
+              </div>
             </div>
           </div>
         </div>
@@ -129,22 +159,30 @@ function Shell({ children }: { children: React.ReactNode }) {
         {menuOpen && (
           <>
             <div
-              className="fixed inset-0 z-40 bg-black/50"
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]"
               onClick={() => setMenuOpen(false)}
               aria-hidden="true"
             />
             <div
               ref={menuRef}
-              className="fixed top-0 left-0 z-50 h-full w-[min(20rem,85vw)] border-r border-slate-800 bg-slate-950 shadow-xl"
+              className="fixed top-0 left-0 z-50 flex h-full w-[min(22rem,88vw)] flex-col border-r border-slate-800/90 bg-slate-950/95 shadow-2xl shadow-black/40 backdrop-blur-xl"
               role="dialog"
-              aria-label="Menu"
+              aria-label="Menu de navegação"
             >
-              <div className="flex items-center justify-between px-4 h-14 border-b border-slate-800">
-                <span className="text-sm font-medium text-slate-100">Menu</span>
+              <div className="flex h-14 items-center justify-between border-b border-slate-800/80 px-4">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-indigo-500/15 text-indigo-400 ring-1 ring-inset ring-indigo-500/25">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                      <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                  </span>
+                  <span className="text-sm font-semibold text-slate-100">Menu</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 text-slate-400 transition hover:bg-slate-800/80 hover:text-slate-100"
                   aria-label="Fechar menu"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -153,52 +191,91 @@ function Shell({ children }: { children: React.ReactNode }) {
                   </svg>
                 </button>
               </div>
-              <div className="px-4 py-4 space-y-4 overflow-y-auto h-[calc(100%-3.5rem)]">
+
+              <div className="flex flex-1 flex-col overflow-y-auto px-3 py-4">
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Navegação</p>
                 <nav className="flex flex-col gap-1">
                   {navItems.map((item) => (
                     <Link
                       key={`${item.to}-${item.label}`}
                       to={item.to}
                       onClick={() => setMenuOpen(false)}
-                      className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
+                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                         isActive(item.to)
-                          ? "bg-slate-900 text-slate-100 font-medium"
-                          : "text-slate-300 hover:bg-slate-900 hover:text-slate-100"
+                          ? "bg-indigo-500/10 text-indigo-200 ring-1 ring-inset ring-indigo-500/25"
+                          : "text-slate-300 hover:bg-slate-800/60 hover:text-slate-100"
                       }`}
                     >
-                      <span aria-hidden="true">{item.emoji}</span>
-                      <span>{item.label}</span>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base transition ${
+                          isActive(item.to)
+                            ? "bg-indigo-500/20"
+                            : "bg-slate-800/80 group-hover:bg-slate-700/80"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {item.emoji}
+                      </span>
+                      <span className={isActive(item.to) ? "font-medium" : ""}>{item.label}</span>
+                      {isActive(item.to) && (
+                        <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-400" aria-hidden />
+                      )}
                     </Link>
                   ))}
                   <Link
                     to="/configs"
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
+                    className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${
                       isActive("/configs")
-                        ? "bg-slate-900 text-slate-100 font-medium"
-                        : "text-slate-300 hover:bg-slate-900 hover:text-slate-100"
+                        ? "bg-indigo-500/10 text-indigo-200 ring-1 ring-inset ring-indigo-500/25"
+                        : "text-slate-300 hover:bg-slate-800/60 hover:text-slate-100"
                     }`}
                   >
-                    <span aria-hidden="true">⚙️</span>
-                    <span>Configurações</span>
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-base transition ${
+                        isActive("/configs")
+                          ? "bg-indigo-500/20"
+                          : "bg-slate-800/80 group-hover:bg-slate-700/80"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      ⚙️
+                    </span>
+                    <span className={isActive("/configs") ? "font-medium" : ""}>Configurações</span>
+                    {isActive("/configs") && (
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-400" aria-hidden />
+                    )}
                   </Link>
                 </nav>
-                <div className="flex flex-col gap-3 pt-3 border-t border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <ThemeToggle />
-                    <button
-                      onClick={() => { setDonateOpen(true); setMenuOpen(false); }}
-                      className="inline-flex items-center rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 transition"
-                    >
-                      💚 Doar
-                    </button>
+
+                <div className="mt-auto space-y-3 pt-6">
+                  <div className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-3">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Aparência e ações</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ThemeToggle compact />
+                      <button
+                        onClick={() => {
+                          setDonateOpen(true);
+                          setMenuOpen(false);
+                        }}
+                        type="button"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                      >
+                        💚 Doar
+                      </button>
+                    </div>
                   </div>
                   <button
-                    onClick={() => { setMenuOpen(false); logout.mutate(); }}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      logout.mutate();
+                    }}
+                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-slate-400 transition hover:bg-red-500/10 hover:text-red-300"
                   >
-                    <span aria-hidden="true">🚪</span>
-                    <span>Sair</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-800/80 text-base" aria-hidden="true">
+                      🚪
+                    </span>
+                    <span>Sair da conta</span>
                   </button>
                 </div>
               </div>
