@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
 import { useProfile } from "../../controllers/useProfile";
+import { openFile } from "../../models/api";
 
 type CvLang = "pt" | "en";
 
 export function CvPage() {
   const { data, isLoading, uploadCv } = useProfile();
   const [lang, setLang] = useState<CvLang>("pt");
+  const [viewError, setViewError] = useState<string | null>(null);
+  const [viewing, setViewing] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const onUpload = async (file?: File | null) => {
@@ -25,6 +28,19 @@ export function CvPage() {
     ? data?.profile.preferences?.resumeFileNamePt
     : data?.profile.preferences?.resumeFileNameEn;
   const lastUpload = uploadCv.data?.lang === lang ? uploadCv.data : null;
+  const hasFile = Boolean(data?.resumeFiles?.[lang]);
+
+  const handleView = async () => {
+    setViewError(null);
+    setViewing(true);
+    try {
+      await openFile(`/api/profile/upload-cv/${lang}/view`);
+    } catch (e) {
+      setViewError((e as Error).message);
+    } finally {
+      setViewing(false);
+    }
+  };
 
   const tabCls = (active: boolean) =>
     `px-4 py-2 rounded-lg text-sm font-medium transition border ${active ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30" : "text-slate-300 border-slate-700 hover:bg-slate-800"}`;
@@ -63,16 +79,40 @@ export function CvPage() {
                       : "Envie seu currículo em PDF."}
                   </p>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                    saved
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                      : "border-slate-700 bg-slate-800/60 text-slate-400"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-slate-500"}`} />
-                  {saved ? "PDF salvo" : "Nenhum PDF"}
-                </span>
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <span
+                    className={`inline-flex items-center gap-1.5 self-start rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                      saved
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                        : "border-slate-700 bg-slate-800/60 text-slate-400"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${saved ? "bg-emerald-400" : "bg-slate-500"}`} />
+                    {saved ? "PDF salvo" : "Nenhum PDF"}
+                  </span>
+                  {saved && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleView}
+                        disabled={!hasFile || viewing}
+                        title={hasFile ? "Abrir currículo em PDF" : "Reenvie o arquivo para habilitar a visualização"}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        {viewing ? "Abrindo..." : "Ver currículo"}
+                      </button>
+                      {!hasFile && (
+                        <span className="text-[11px] text-amber-400">
+                          Reenvie o PDF para visualizar.
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
               <input
                 ref={fileRef}
@@ -106,6 +146,13 @@ export function CvPage() {
                     <strong className="font-semibold">PDF salvo com sucesso!</strong>{" "}
                     <span className="break-all">{lastUpload.fileName ?? "currículo.pdf"}</span>
                   </span>
+                </div>
+              )}
+
+              {viewError && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                  <span aria-hidden>⚠️</span>
+                  <span>{viewError}</span>
                 </div>
               )}
             </div>

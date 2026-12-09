@@ -51,3 +51,29 @@ export async function downloadFile(path: string, fileName?: string): Promise<voi
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+export async function openFile(path: string): Promise<void> {
+  const win = window.open("", "_blank");
+  try {
+    const res = await raw(path);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Erro ${res.status}`);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    if (win) {
+      win.location.href = url;
+    } else {
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noreferrer";
+      a.click();
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    win?.close();
+    throw e;
+  }
+}

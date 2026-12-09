@@ -19,7 +19,7 @@ export function useProfile() {
   const qc = useQueryClient();
   const profile = useQuery({
     queryKey: ["profile"],
-    queryFn: () => api<{ profile: CandidateProfile }>("/api/profile")
+    queryFn: () => api<{ profile: CandidateProfile; resumeFiles?: { pt: boolean; en: boolean } }>("/api/profile")
   });
 
   const save = useMutation({

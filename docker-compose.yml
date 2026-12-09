@@ -34,12 +34,14 @@ services:
       WORKER_BASE_URL: http://worker:8000
       WORKER_INTERNAL_TOKEN: internal-worker-token-change-me
       PDF_OUTPUT_DIR: /data/pdfs
+      CV_OUTPUT_DIR: /app/data/cvs
       MAIL_FROM: "VagaOS <no-reply@vagaos.local>"
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - worker_data:/data
+      - api_data:/app/data
     ports:
       - "3001:3001"
     healthcheck:
@@ -85,3 +87,4 @@ services:
 volumes:
   pgdata:
   worker_data:
+  api_data:
