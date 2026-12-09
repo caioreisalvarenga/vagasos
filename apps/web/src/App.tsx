@@ -85,7 +85,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const navItems = [
     { to: "/", label: "Vagas", emoji: "🌎" },
     { to: "/applications", label: "Candidaturas", emoji: "📋" },
-    { to: "/cv", label: "CV", emoji: "📄" }
+    { to: "/cv", label: "Currículos", emoji: "📄" }
   ];
 
   const isActive = (to: string) => (to === "/" ? location.pathname === "/" : location.pathname.startsWith(to));

@@ -36,7 +36,7 @@ export function RemoteJobsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Encontre sua próxima vaga</h1>
-          <p className="text-slate-400 text-sm mt-1">Salve seu CV no menu <span className="text-indigo-300 font-medium">CV</span> pra poder se candidatar às vagas. Sem CV cadastrado, não é possível se candidatar a nenhuma vaga.</p>
+          <p className="text-slate-400 text-sm mt-1">Salve seu currículo no menu <span className="text-indigo-300 font-medium">Currículos</span> pra poder se candidatar às vagas. Sem currículo cadastrado, não é possível se candidatar a nenhuma vaga.</p>
         </div>
         {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
       </div>
@@ -143,13 +143,13 @@ export function RemoteJobsPage() {
         <div className="flex flex-col items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
             <span aria-hidden>⚠️</span>
-            Cadastre seu CV para poder se candidatar às vagas.
+            Cadastre seu currículo para poder se candidatar às vagas.
           </span>
           <Link
             to="/cv"
             className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-400"
           >
-            Cadastrar CV
+            Cadastrar currículo
           </Link>
         </div>
       )}
@@ -198,7 +198,7 @@ export function RemoteJobsPage() {
                 <span className="rounded-full bg-slate-800/80 border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300">{salary}</span>
                 {typeof job.atsScore === "number" && (
                   <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-300">
-                    Aderência CV {job.atsCvLang === "en" ? "EN" : "PT"}: {job.atsScore}/100
+                    Aderência currículo {job.atsCvLang === "en" ? "EN" : "PT"}: {job.atsScore}/100
                   </span>
                 )}
               </div>
@@ -226,7 +226,7 @@ export function RemoteJobsPage() {
                     onClick={(e) => e.stopPropagation()}
                     className="shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-500/20"
                   >
-                    Cadastre um CV para se candidatar
+                    Cadastre um currículo para se candidatar
                   </Link>
                 )}
               </div>

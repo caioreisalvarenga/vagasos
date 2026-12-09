@@ -17,7 +17,7 @@ export class AnalyzeAndGeneratePdfUseCase {
     const resumeEn = (profile as any)?.baseResumeEn?.trim() || "";
     const selectedResume = preferEn ? (resumeEn || resumePt) : (resumePt || resumeEn);
     if (!selectedResume) {
-      throw Object.assign(new Error("Cadastre seu currículo (PT ou EN) no menu CV antes de analisar."), { statusCode: 400 });
+      throw Object.assign(new Error("Cadastre seu currículo (PT ou EN) no menu Currículos antes de analisar."), { statusCode: 400 });
     }
 
     const res = await fetch(`${env.WORKER_BASE_URL}/ats-pdf`, {
