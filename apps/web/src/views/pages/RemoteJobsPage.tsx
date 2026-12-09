@@ -14,8 +14,10 @@ export function RemoteJobsPage() {
   const { data, isLoading, error } = useRemoteJobs(filter);
   const ats = useAtsPdf();
 
-  const inputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
+  const inputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-2.5 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
   const selectCls = `${inputCls} cursor-pointer`;
+  const smallInputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
+  const smallSelectCls = `${smallInputCls} cursor-pointer`;
 
   const set = (patch: Partial<RemoteJobFilter>) => setFilter((f) => ({ ...f, ...patch }));
 
@@ -63,13 +65,12 @@ export function RemoteJobsPage() {
           </label>
 
           <label className="space-y-1">
-            <span className="text-xs text-slate-400">Data da vaga</span>
-            <select className={selectCls} value={filter.postedWithinHours?.toString() ?? ""} onChange={(e) => set({ postedWithinHours: e.target.value ? Number(e.target.value) : undefined })}>
-              <option value="">Todas as datas</option>
-              <option value="24">Últimas 24h</option>
-              <option value="72">Últimas 72h</option>
-              <option value="168">Últimos 7 dias</option>
-              <option value="720">Últimos 30 dias</option>
+            <span className="text-xs text-slate-400">Periodicidade</span>
+            <select className={selectCls} value={filter.periodicity ?? ""} onChange={(e) => set({ periodicity: (e.target.value || undefined) as any })}>
+              <option value="">Todas</option>
+              <option value="MONTHLY">Mensal</option>
+              <option value="HOURLY">Hora</option>
+              <option value="YEARLY">Anual</option>
             </select>
           </label>
 
@@ -82,32 +83,33 @@ export function RemoteJobsPage() {
           </label>
 
           <label className="space-y-1">
-            <span className="text-xs text-slate-400">Salário mínimo</span>
-            <input className={inputCls} type="number" placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: e.target.value ? Number(e.target.value) : undefined })} />
-          </label>
-
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Salário máximo</span>
-            <input className={inputCls} type="number" placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: e.target.value ? Number(e.target.value) : undefined })} />
-          </label>
-
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Moeda</span>
-            <select className={selectCls} value={filter.currency ?? ""} onChange={(e) => set({ currency: (e.target.value || undefined) as any })}>
-              <option value="">Todas</option>
-              <option value="BRL">BRL</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
+            <span className="text-xs text-slate-400">Data da vaga</span>
+            <select className={selectCls} value={filter.postedWithinHours?.toString() ?? ""} onChange={(e) => set({ postedWithinHours: e.target.value ? Number(e.target.value) : undefined })}>
+              <option value="">Todas as datas</option>
+              <option value="24">Últimas 24h</option>
+              <option value="72">Últimas 72h</option>
+              <option value="168">Últimos 7 dias</option>
+              <option value="720">Últimos 30 dias</option>
             </select>
           </label>
 
           <label className="space-y-1">
-            <span className="text-xs text-slate-400">Periodicidade</span>
-            <select className={selectCls} value={filter.periodicity ?? ""} onChange={(e) => set({ periodicity: (e.target.value || undefined) as any })}>
+            <span className="text-xs text-slate-400">Salário mínimo</span>
+            <input className={smallInputCls} type="number" placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: e.target.value ? Number(e.target.value) : undefined })} />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-xs text-slate-400">Salário máximo</span>
+            <input className={smallInputCls} type="number" placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: e.target.value ? Number(e.target.value) : undefined })} />
+          </label>
+
+          <label className="space-y-1">
+            <span className="text-xs text-slate-400">Moeda</span>
+            <select className={smallSelectCls} value={filter.currency ?? ""} onChange={(e) => set({ currency: (e.target.value || undefined) as any })}>
               <option value="">Todas</option>
-              <option value="MONTHLY">Mensal</option>
-              <option value="HOURLY">Hora</option>
-              <option value="YEARLY">Anual</option>
+              <option value="BRL">BRL</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
             </select>
           </label>
         </div>
