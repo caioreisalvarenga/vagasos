@@ -14,10 +14,9 @@ export function RemoteJobsPage() {
   const { data, isLoading, error } = useRemoteJobs(filter);
   const ats = useAtsPdf();
 
-  const inputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-2.5 py-2 text-xs sm:text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
+  const inputCls = "h-9 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
   const selectCls = `${inputCls} cursor-pointer`;
-  const smallInputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
-  const smallSelectCls = `${smallInputCls} cursor-pointer`;
+  const labelCls = "text-[11px] font-medium uppercase tracking-wide text-slate-500";
 
   const set = (patch: Partial<RemoteJobFilter>) => setFilter((f) => ({ ...f, ...patch }));
 
@@ -36,24 +35,42 @@ export function RemoteJobsPage() {
       </div>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur p-4 sm:p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-200">Filtros</h2>
-          <button
-            onClick={() => setFilter(initialFilter)}
-            className="text-xs text-slate-400 hover:text-indigo-400 transition"
-          >
-            Limpar filtros
-          </button>
+          <div className="flex items-center gap-3">
+            <label
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer select-none transition-colors ${
+                filter.includeUndisclosedSalary
+                  ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
+                  : "border-slate-700 text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={filter.includeUndisclosedSalary}
+                onChange={(e) => set({ includeUndisclosedSalary: e.target.checked })}
+              />
+              <span className={`h-1.5 w-1.5 rounded-full ${filter.includeUndisclosedSalary ? "bg-indigo-400" : "bg-slate-600"}`} />
+              Sem salário informado
+            </label>
+            <button
+              onClick={() => setFilter(initialFilter)}
+              className="text-xs font-medium text-slate-400 hover:text-indigo-400 transition-colors"
+            >
+              Limpar filtros
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="space-y-1 sm:col-span-2 lg:col-span-2">
-            <span className="text-xs text-slate-400">Busca</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <label className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+            <span className={labelCls}>Busca</span>
             <input className={inputCls} placeholder="Cargo, empresa ou tecnologia..." value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value || undefined })} />
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Plataforma</span>
+          <label className="space-y-1.5 lg:col-span-3">
+            <span className={labelCls}>Plataforma</span>
             <select className={selectCls} value={filter.source ?? ""} onChange={(e) => set({ source: e.target.value || undefined })}>
               <option value="">Todas as plataformas</option>
               <option value="indeed">Indeed</option>
@@ -64,26 +81,16 @@ export function RemoteJobsPage() {
             </select>
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Periodicidade</span>
-            <select className={selectCls} value={filter.periodicity ?? ""} onChange={(e) => set({ periodicity: (e.target.value || undefined) as any })}>
-              <option value="">Todas</option>
-              <option value="MONTHLY">Mensal</option>
-              <option value="HOURLY">Hora</option>
-              <option value="YEARLY">Anual</option>
-            </select>
-          </label>
-
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Ordenação</span>
+          <label className="space-y-1.5 lg:col-span-2">
+            <span className={labelCls}>Ordenação</span>
             <select className={selectCls} value={filter.sort} onChange={(e) => set({ sort: e.target.value as any })}>
               <option value="recent">Prioridade + Recentes</option>
               <option value="atsCompatibility">Compatibilidade ATS</option>
             </select>
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Data da vaga</span>
+          <label className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+            <span className={labelCls}>Data da vaga</span>
             <select className={selectCls} value={filter.postedWithinHours?.toString() ?? ""} onChange={(e) => set({ postedWithinHours: e.target.value ? Number(e.target.value) : undefined })}>
               <option value="">Todas as datas</option>
               <option value="24">Últimas 24h</option>
@@ -93,36 +100,36 @@ export function RemoteJobsPage() {
             </select>
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Salário mínimo</span>
-            <input className={smallInputCls} type="number" placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: e.target.value ? Number(e.target.value) : undefined })} />
+          <label className="space-y-1.5 lg:col-span-4">
+            <span className={labelCls}>Salário mínimo</span>
+            <input className={inputCls} type="number" placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Salário máximo</span>
-            <input className={smallInputCls} type="number" placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: e.target.value ? Number(e.target.value) : undefined })} />
+          <label className="space-y-1.5 lg:col-span-4">
+            <span className={labelCls}>Salário máximo</span>
+            <input className={inputCls} type="number" placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: e.target.value ? Number(e.target.value) : undefined })} />
           </label>
 
-          <label className="space-y-1">
-            <span className="text-xs text-slate-400">Moeda</span>
-            <select className={smallSelectCls} value={filter.currency ?? ""} onChange={(e) => set({ currency: (e.target.value || undefined) as any })}>
+          <label className="space-y-1.5 lg:col-span-2">
+            <span className={labelCls}>Moeda</span>
+            <select className={selectCls} value={filter.currency ?? ""} onChange={(e) => set({ currency: (e.target.value || undefined) as any })}>
               <option value="">Todas</option>
               <option value="BRL">BRL</option>
               <option value="USD">USD</option>
               <option value="EUR">EUR</option>
             </select>
           </label>
-        </div>
 
-        <label className="inline-flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
-          <input
-            type="checkbox"
-            className="rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500/40"
-            checked={filter.includeUndisclosedSalary}
-            onChange={(e) => set({ includeUndisclosedSalary: e.target.checked })}
-          />
-          Incluir vagas sem salário informado
-        </label>
+          <label className="space-y-1.5 lg:col-span-2">
+            <span className={labelCls}>Periodicidade</span>
+            <select className={selectCls} value={filter.periodicity ?? ""} onChange={(e) => set({ periodicity: (e.target.value || undefined) as any })}>
+              <option value="">Todas</option>
+              <option value="MONTHLY">Mensal</option>
+              <option value="HOURLY">Hora</option>
+              <option value="YEARLY">Anual</option>
+            </select>
+          </label>
+        </div>
       </section>
 
       {isLoading && (
