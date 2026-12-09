@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../models/api";
-import type { Job, RemoteJobFilter } from "../models/types";
+import type { RemoteJobFilter, RemoteJobsResult } from "../models/types";
 
 export function useRemoteJobs(filter: RemoteJobFilter) {
   const params = new URLSearchParams();
@@ -10,6 +10,7 @@ export function useRemoteJobs(filter: RemoteJobFilter) {
 
   return useQuery({
     queryKey: ["remote-jobs", filter],
-    queryFn: () => api<{ total: number; items: Job[] }>(`/api/jobs/remote?${params.toString()}`)
+    queryFn: () => api<RemoteJobsResult>(`/api/jobs/remote?${params.toString()}`),
+    placeholderData: (prev) => prev
   });
 }

@@ -1,18 +1,105 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useRemoteJobs } from "../../controllers/useRemoteJobs";
 import { useAtsPdf } from "../../controllers/useAtsPdf";
 import { useProfile } from "../../controllers/useProfile";
-import type { RemoteJobFilter } from "../../models/types";
+import type { Job, RemoteJobFilter } from "../../models/types";
+
+const PAGE_SIZE_OPTIONS = [10, 20, 30, 50];
 
 const initialFilter: RemoteJobFilter = {
   workMode: "REMOTE",
   includeUndisclosedSalary: true,
-  sort: "recent"
+  sort: "recent",
+  page: 1,
+  pageSize: 10
 };
+
+const SOURCE_LABELS: Record<string, string> = {
+  indeed: "Indeed",
+  linkedin: "LinkedIn",
+  glassdoor: "Glassdoor",
+  google: "Google Jobs",
+  gupy: "Gupy"
+};
+
+function sourceLabel(source: string) {
+  return SOURCE_LABELS[source?.toLowerCase?.()] ?? source ?? "Vaga";
+}
+
+function formatSalary(job: Job) {
+  if (!job.salaryDisclosed || (job.salaryMin == null && job.salaryMax == null)) {
+    return "Salário não informado";
+  }
+  const currency = job.salaryCurrency ?? "BRL";
+  const fmt = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 0 });
+  const per =
+    job.salaryPeriodicity === "HOURLY" ? "/h" : job.salaryPeriodicity === "YEARLY" ? "/ano" : "/mês";
+  if (job.salaryMin != null && job.salaryMax != null) {
+    return `${currency} ${fmt(job.salaryMin)} – ${fmt(job.salaryMax)}${per}`;
+  }
+  const single = (job.salaryMin ?? job.salaryMax) as number;
+  return `${currency} ${fmt(single)}${per}`;
+}
+
+function timeAgo(iso?: string | null) {
+  if (!iso) return "Data não informada";
+  const diff = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diff) || diff < 0) return "Recém-publicada";
+  const hours = Math.floor(diff / 3_600_000);
+  if (hours < 1) return "há poucos minutos";
+  if (hours < 24) return `há ${hours}h`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return "há 1 dia";
+  if (days < 30) return `há ${days} dias`;
+  const months = Math.floor(days / 30);
+  return months <= 1 ? "há 1 mês" : `há ${months} meses`;
+}
+
+function stripHtml(text: string) {
+  if (!text) return "";
+  return text
+    .replace(/<\s*br\s*\/?\s*>/gi, "\n")
+    .replace(/<\s*\/\s*p\s*>/gi, "\n\n")
+    .replace(/<\s*li\s*>/gi, "• ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function atsTone(score: number) {
+  if (score >= 70) return "border-emerald-500/30 bg-emerald-500/15 text-emerald-300";
+  if (score >= 40) return "border-amber-500/30 bg-amber-500/15 text-amber-300";
+  return "border-red-500/30 bg-red-500/15 text-red-300";
+}
+
+function pageList(current: number, total: number): (number | "…")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const wanted = new Set<number>([1, total, current - 1, current, current + 1]);
+  const sorted = [...wanted].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out: (number | "…")[] = [];
+  let prev = 0;
+  for (const page of sorted) {
+    if (prev && page - prev > 1) out.push("…");
+    out.push(page);
+    prev = page;
+  }
+  return out;
+}
 
 export function RemoteJobsPage() {
   const [filter, setFilter] = useState<RemoteJobFilter>(initialFilter);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileDetail, setMobileDetail] = useState(false);
+  const listTopRef = useRef<HTMLDivElement | null>(null);
+  const detailRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, error } = useRemoteJobs(filter);
   const ats = useAtsPdf();
   const profile = useProfile();
@@ -20,25 +107,162 @@ export function RemoteJobsPage() {
     profile.data?.profile.baseResume?.trim() || profile.data?.profile.baseResumeEn?.trim()
   );
 
-  const inputCls = "h-9 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
+  const inputCls =
+    "h-9 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
   const selectCls = `${inputCls} cursor-pointer`;
   const labelCls = "text-[11px] font-medium uppercase tracking-wide text-slate-500";
 
-  const set = (patch: Partial<RemoteJobFilter>) => setFilter((f) => ({ ...f, ...patch }));
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const pageSize = filter.pageSize ?? initialFilter.pageSize!;
+  const currentPage = data?.page ?? filter.page ?? 1;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const selected = items.find((job) => job.id === selectedId) ?? items[0] ?? null;
+
+  useEffect(() => {
+    if (items.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !items.some((job) => job.id === selectedId)) {
+      const firstWithDescription =
+        items.find((job) => stripHtml(job.description).length > 0) ?? items[0];
+      setSelectedId(firstWithDescription.id);
+    }
+  }, [items, selectedId]);
+
+  const updateFilter = (patch: Partial<RemoteJobFilter>) => {
+    setFilter((f) => ({ ...f, page: 1, ...patch }));
+    setMobileDetail(false);
+  };
 
   const parseSalary = (value: string) => {
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? n : undefined;
   };
 
-  return (
-    <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Encontre sua próxima vaga</h1>
-          <p className="text-slate-400 text-sm mt-1">Salve seu currículo no menu <span className="text-indigo-300 font-medium">Currículos</span> pra poder se candidatar às vagas. Sem currículo cadastrado, não é possível se candidatar a nenhuma vaga.</p>
+  const goToPage = (page: number) => {
+    const next = Math.min(Math.max(1, page), totalPages);
+    setFilter((f) => ({ ...f, page: next }));
+    setMobileDetail(false);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const selectJob = (job: Job) => {
+    setSelectedId(job.id);
+    setMobileDetail(true);
+  };
+
+  useEffect(() => {
+    if (!mobileDetail || window.innerWidth >= 1024) return;
+    const el = detailRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top + window.scrollY - 72;
+    window.scrollTo({ top, behavior: "smooth" });
+  }, [mobileDetail, selectedId]);
+
+  const backToList = () => {
+    setMobileDetail(false);
+    requestAnimationFrame(() => {
+      const el = listTopRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 72;
+      window.scrollTo({ top, behavior: "smooth" });
+    });
+  };
+
+  const renderPagination = () => {
+    if (totalPages <= 1 && total <= pageSize) return null;
+    return (
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2 text-xs text-slate-400">
+          <span>Por página</span>
+          <select
+            className="h-8 cursor-pointer rounded-md border border-slate-700 bg-slate-950/60 px-2 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            value={pageSize}
+            onChange={(e) => updateFilter({ pageSize: Number(e.target.value), page: 1 })}
+          >
+            {PAGE_SIZE_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
         </div>
-        {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
+
+        <div className="flex items-center justify-between gap-1 sm:justify-end">
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Página anterior"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            <span className="hidden sm:inline">Anterior</span>
+          </button>
+
+          <div className="flex items-center gap-1">
+            {pageList(currentPage, totalPages).map((p, i) =>
+              p === "…" ? (
+                <span key={`gap-${i}`} className="px-1 text-xs text-slate-500">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => goToPage(p)}
+                  aria-current={p === currentPage ? "page" : undefined}
+                  className={`inline-flex h-8 min-w-8 items-center justify-center rounded-md border px-2 text-xs font-medium transition ${
+                    p === currentPage
+                      ? "border-indigo-500/50 bg-indigo-500/15 text-indigo-200"
+                      : "border-transparent text-slate-400 hover:border-slate-700 hover:bg-slate-800 hover:text-slate-200"
+                  }`}
+                >
+                  {p}
+                </button>
+              )
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-700 px-2.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label="Próxima página"
+          >
+            <span className="hidden sm:inline">Próxima</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">
+            Encontre sua próxima vaga
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">
+            Salve seu currículo no menu <span className="text-indigo-300 font-medium">Currículos</span> pra
+            poder se candidatar às vagas. Sem currículo cadastrado, não é possível se candidatar a nenhuma
+            vaga.
+          </p>
+        </div>
+        {data && (
+          <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300">
+            {total.toLocaleString("pt-BR")} {total === 1 ? "vaga" : "vagas"}
+          </span>
+        )}
       </div>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur p-4 sm:p-5 space-y-4">
@@ -46,7 +270,7 @@ export function RemoteJobsPage() {
           <h2 className="text-sm font-semibold text-slate-200">Filtros</h2>
           <div className="flex items-center gap-3">
             <label
-              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer select-none transition-colors ${
+              className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 filter.includeUndisclosedSalary
                   ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
                   : "border-slate-700 text-slate-400 hover:text-slate-200"
@@ -56,14 +280,21 @@ export function RemoteJobsPage() {
                 type="checkbox"
                 className="sr-only"
                 checked={filter.includeUndisclosedSalary}
-                onChange={(e) => set({ includeUndisclosedSalary: e.target.checked })}
+                onChange={(e) => updateFilter({ includeUndisclosedSalary: e.target.checked })}
               />
-              <span className={`h-1.5 w-1.5 rounded-full ${filter.includeUndisclosedSalary ? "bg-indigo-400" : "bg-slate-600"}`} />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  filter.includeUndisclosedSalary ? "bg-indigo-400" : "bg-slate-600"
+                }`}
+              />
               Sem salário informado
             </label>
             <button
-              onClick={() => setFilter(initialFilter)}
-              className="text-xs font-medium text-slate-400 hover:text-indigo-400 transition-colors"
+              onClick={() => {
+                setFilter(initialFilter);
+                setMobileDetail(false);
+              }}
+              className="text-xs font-medium text-slate-400 transition-colors hover:text-indigo-400"
             >
               Limpar filtros
             </button>
@@ -73,12 +304,21 @@ export function RemoteJobsPage() {
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
           <label className="space-y-1.5 sm:col-span-2 lg:col-span-4">
             <span className={labelCls}>Busca</span>
-            <input className={inputCls} placeholder="Cargo, empresa ou tecnologia..." value={filter.query ?? ""} onChange={(e) => set({ query: e.target.value || undefined })} />
+            <input
+              className={inputCls}
+              placeholder="Cargo, empresa ou tecnologia..."
+              value={filter.query ?? ""}
+              onChange={(e) => updateFilter({ query: e.target.value || undefined })}
+            />
           </label>
 
           <label className="space-y-1.5 lg:col-span-3">
             <span className={labelCls}>Plataforma</span>
-            <select className={selectCls} value={filter.source ?? ""} onChange={(e) => set({ source: e.target.value || undefined })}>
+            <select
+              className={selectCls}
+              value={filter.source ?? ""}
+              onChange={(e) => updateFilter({ source: e.target.value || undefined })}
+            >
               <option value="">Todas as plataformas</option>
               <option value="indeed">Indeed</option>
               <option value="linkedin">LinkedIn</option>
@@ -90,7 +330,11 @@ export function RemoteJobsPage() {
 
           <label className="space-y-1.5 lg:col-span-2">
             <span className={labelCls}>Ordenação</span>
-            <select className={selectCls} value={filter.sort} onChange={(e) => set({ sort: e.target.value as any })}>
+            <select
+              className={selectCls}
+              value={filter.sort}
+              onChange={(e) => updateFilter({ sort: e.target.value as RemoteJobFilter["sort"] })}
+            >
               <option value="recent">Prioridade + Recentes</option>
               <option value="atsCompatibility">Compatibilidade ATS</option>
             </select>
@@ -98,7 +342,13 @@ export function RemoteJobsPage() {
 
           <label className="space-y-1.5 sm:col-span-2 lg:col-span-3">
             <span className={labelCls}>Data da vaga</span>
-            <select className={selectCls} value={filter.postedWithinHours?.toString() ?? ""} onChange={(e) => set({ postedWithinHours: e.target.value ? Number(e.target.value) : undefined })}>
+            <select
+              className={selectCls}
+              value={filter.postedWithinHours?.toString() ?? ""}
+              onChange={(e) =>
+                updateFilter({ postedWithinHours: e.target.value ? Number(e.target.value) : undefined })
+              }
+            >
               <option value="">Todas as datas</option>
               <option value="24">Últimas 24h</option>
               <option value="72">Últimas 72h</option>
@@ -109,17 +359,37 @@ export function RemoteJobsPage() {
 
           <label className="space-y-1.5 lg:col-span-4">
             <span className={labelCls}>Salário mínimo</span>
-            <input className={inputCls} type="number" min={0} placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: parseSalary(e.target.value) })} />
+            <input
+              className={inputCls}
+              type="number"
+              min={0}
+              placeholder="Ex: 5000"
+              value={filter.minSalary ?? ""}
+              onChange={(e) => updateFilter({ minSalary: parseSalary(e.target.value) })}
+            />
           </label>
 
           <label className="space-y-1.5 lg:col-span-4">
             <span className={labelCls}>Salário máximo</span>
-            <input className={inputCls} type="number" min={0} placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: parseSalary(e.target.value) })} />
+            <input
+              className={inputCls}
+              type="number"
+              min={0}
+              placeholder="Ex: 20000"
+              value={filter.maxSalary ?? ""}
+              onChange={(e) => updateFilter({ maxSalary: parseSalary(e.target.value) })}
+            />
           </label>
 
           <label className="space-y-1.5 lg:col-span-2">
             <span className={labelCls}>Moeda</span>
-            <select className={selectCls} value={filter.currency ?? ""} onChange={(e) => set({ currency: (e.target.value || undefined) as any })}>
+            <select
+              className={selectCls}
+              value={filter.currency ?? ""}
+              onChange={(e) =>
+                updateFilter({ currency: (e.target.value || undefined) as RemoteJobFilter["currency"] })
+              }
+            >
               <option value="">Todas</option>
               <option value="BRL">BRL</option>
               <option value="USD">USD</option>
@@ -129,7 +399,15 @@ export function RemoteJobsPage() {
 
           <label className="space-y-1.5 lg:col-span-2">
             <span className={labelCls}>Periodicidade</span>
-            <select className={selectCls} value={filter.periodicity ?? ""} onChange={(e) => set({ periodicity: (e.target.value || undefined) as any })}>
+            <select
+              className={selectCls}
+              value={filter.periodicity ?? ""}
+              onChange={(e) =>
+                updateFilter({
+                  periodicity: (e.target.value || undefined) as RemoteJobFilter["periodicity"]
+                })
+              }
+            >
               <option value="">Todas</option>
               <option value="MONTHLY">Mensal</option>
               <option value="HOURLY">Hora</option>
@@ -154,93 +432,219 @@ export function RemoteJobsPage() {
         </div>
       )}
 
-      {isLoading && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-8 text-center text-slate-400">Buscando vagas remotas...</div>
+      {error && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          {(error as Error).message}
+        </div>
       )}
-      {error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300 text-sm">{(error as Error).message}</div>}
-      {ats.error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-300 text-sm">ATS/PDF: {(ats.error as Error).message}</div>}
-      {ats.data && <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-300 text-sm">Análise concluída. Score: {ats.data.analysis.score}. PDF pronto nas candidaturas.</div>}
+      {ats.error && (
+        <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          ATS/PDF: {(ats.error as Error).message}
+        </div>
+      )}
+      {ats.data && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+          Análise concluída. Score: {ats.data.analysis.score}. PDF pronto nas candidaturas.
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {data?.items.map((job) => {
-          const salary = job.salaryDisclosed
-            ? `${job.salaryCurrency ?? ""} ${job.salaryMin ?? "?"}-${job.salaryMax ?? "?"} ${job.salaryPeriodicity ?? ""}`.trim()
-            : "Salário não informado";
-          return (
-            <article
-              key={job.id}
-              onClick={() => window.open(job.sourceUrl, "_blank", "noopener,noreferrer")}
-              className="group relative cursor-pointer rounded-2xl border border-slate-800 bg-slate-900/55 hover:bg-slate-900/80 hover:border-indigo-500/40 hover:shadow-glow transition p-5 flex flex-col min-h-[220px]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="font-semibold text-slate-100 group-hover:text-slate-100 leading-snug line-clamp-2">{job.title}</h2>
-                  <p className="text-sm text-slate-400 mt-1 truncate">{job.company}</p>
+      <div ref={listTopRef} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Lista de vagas */}
+        <div className={`space-y-3 lg:col-span-5 ${mobileDetail ? "hidden lg:block" : ""}`}>
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-semibold text-slate-200">
+              {isLoading && !data ? "Buscando vagas..." : `${total.toLocaleString("pt-BR")} resultados`}
+            </h2>
+            {data && (
+              <span className="text-xs text-slate-500">
+                Página {currentPage} de {totalPages}
+              </span>
+            )}
+          </div>
+
+          {isLoading && !data && (
+            <div className="space-y-3">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="animate-pulse rounded-xl border border-slate-800 bg-slate-900/40 p-4"
+                >
+                  <div className="h-4 w-2/3 rounded bg-slate-800" />
+                  <div className="mt-2 h-3 w-1/3 rounded bg-slate-800/70" />
+                  <div className="mt-4 h-3 w-full rounded bg-slate-800/50" />
+                  <div className="mt-2 h-3 w-4/5 rounded bg-slate-800/50" />
                 </div>
-                <div className="shrink-0 flex flex-col items-end gap-2">
-                  <span className="rounded-md bg-slate-800 px-2 py-1 text-[11px] text-slate-300 uppercase">{job.source}</span>
-                  {typeof job.atsScore === "number" ? (
-                    <span className={`rounded-md px-2 py-1 text-[11px] font-semibold border ${
-                      job.atsScore >= 70 ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" :
-                      job.atsScore >= 40 ? "bg-amber-500/15 text-amber-300 border-amber-500/30" :
-                      "bg-red-500/15 text-red-300 border-red-500/30"
-                    }`}>
-                      ATS {job.atsScore}/100
+              ))}
+            </div>
+          )}
+
+          {!isLoading && items.length === 0 && (
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
+              <p className="font-medium text-slate-300">Nenhuma vaga encontrada</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Tente ampliar os filtros ou remover restrições de data/salário.
+              </p>
+            </div>
+          )}
+
+          <div className="space-y-2.5">
+            {items.map((job) => {
+              const active = selected?.id === job.id;
+              return (
+                <button
+                  key={job.id}
+                  type="button"
+                  onClick={() => selectJob(job)}
+                  className={`group w-full cursor-pointer rounded-xl border p-4 text-left transition ${
+                    active
+                      ? "border-indigo-500/50 bg-indigo-500/[0.07] shadow-[0_0_0_1px_rgb(99_102_241_/_0.15)]"
+                      : "border-slate-800 bg-slate-900/40 hover:border-slate-700 hover:bg-slate-900/70"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="line-clamp-2 font-semibold leading-snug text-slate-100">
+                        {job.title}
+                      </h3>
+                      <p className="mt-1 truncate text-sm text-slate-400">{job.company}</p>
+                    </div>
+                    <span className="shrink-0 rounded-md bg-slate-800 px-2 py-1 text-[10px] uppercase tracking-wide text-slate-300">
+                      {sourceLabel(job.source)}
                     </span>
+                  </div>
+
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
+                      Remoto
+                    </span>
+                    <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[11px] text-slate-300">
+                      {formatSalary(job)}
+                    </span>
+                    {typeof job.atsScore === "number" && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${atsTone(
+                          job.atsScore
+                        )}`}
+                      >
+                        ATS {job.atsScore}/100
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">
+                    {stripHtml(job.description).slice(0, 180)}
+                  </p>
+
+                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
+                    <span>{timeAgo(job.postedAt)}</span>
+                    <span className={active ? "text-indigo-300" : "text-slate-500 group-hover:text-slate-300"}>
+                      Ver detalhes →
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {renderPagination()}
+        </div>
+
+        {/* Detalhe da vaga */}
+        <div ref={detailRef} className={`lg:col-span-7 ${mobileDetail ? "" : "hidden lg:block"}`}>
+          {selected ? (
+            <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)]">
+              <div className="border-b border-slate-800 p-5 sm:p-6">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={backToList}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-slate-800 lg:hidden"
+                  >
+                    ← Voltar
+                  </button>
+                  <span className="rounded-md bg-slate-800 px-2 py-1 text-[10px] uppercase tracking-wide text-slate-300">
+                    {sourceLabel(selected.source)}
+                  </span>
+                </div>
+
+                <h2 className="text-xl font-bold leading-snug text-slate-100 sm:text-2xl">
+                  {selected.title}
+                </h2>
+                <p className="mt-1 text-sm text-slate-400">{selected.company}</p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[11px] text-emerald-300">
+                    🌎 Remoto
+                  </span>
+                  <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300">
+                    {formatSalary(selected)}
+                  </span>
+                  <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300">
+                    {timeAgo(selected.postedAt)}
+                  </span>
+                  {typeof selected.atsScore === "number" && (
+                    <span
+                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${atsTone(
+                        selected.atsScore
+                      )}`}
+                    >
+                      Aderência currículo {selected.atsCvLang === "en" ? "EN" : "PT"}:{" "}
+                      {selected.atsScore}/100
+                    </span>
+                  )}
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <a
+                    href={selected.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
+                  >
+                    Abrir vaga original
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                      <path d="M15 3h6v6" />
+                      <path d="M10 14 21 3" />
+                    </svg>
+                  </a>
+
+                  {hasCv ? (
+                    <button
+                      type="button"
+                      onClick={() => ats.mutate(selected.id)}
+                      disabled={ats.isPending}
+                      className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-medium text-white shadow-lg shadow-indigo-900/20 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {ats.isPending ? "Analisando..." : "Analisar ATS + PDF"}
+                    </button>
                   ) : (
-                    <span className="rounded-md px-2 py-1 text-[11px] text-slate-400 border border-slate-700 bg-slate-800/60">ATS --</span>
+                    <Link
+                      to="/cv"
+                      className="inline-flex items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/10 px-3.5 py-2 text-sm font-medium text-amber-200 transition-colors hover:bg-amber-500/20"
+                    >
+                      Cadastre um currículo para se candidatar
+                    </Link>
                   )}
                 </div>
               </div>
 
-              <div className="mt-3 flex flex-wrap gap-2">
-                <span className="rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[11px] text-emerald-300">Remoto</span>
-                <span className="rounded-full bg-slate-800/80 border border-slate-700 px-2.5 py-1 text-[11px] text-slate-300">{salary}</span>
-                {typeof job.atsScore === "number" && (
-                  <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-[11px] text-indigo-300">
-                    Aderência currículo {job.atsCvLang === "en" ? "EN" : "PT"}: {job.atsScore}/100
-                  </span>
-                )}
-              </div>
-
-              <p className="mt-3 text-sm text-slate-400 line-clamp-3 whitespace-pre-line">{job.description?.slice(0, 220)}</p>
-
-              <div className="mt-auto pt-4 flex items-end justify-between gap-3">
-                <span className="text-xs text-slate-500">
-                  {job.postedAt ? `Publicada em ${new Date(job.postedAt).toLocaleDateString("pt-BR")}` : "Data não informada"}
-                </span>
-                {hasCv ? (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      ats.mutate(job.id);
-                    }}
-                    disabled={ats.isPending}
-                    className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium px-3 py-2 transition shadow-lg shadow-indigo-900/20"
-                  >
-                    {ats.isPending ? "Analisando..." : "Analisar ATS + PDF"}
-                  </button>
-                ) : (
-                  <Link
-                    to="/cv"
-                    onClick={(e) => e.stopPropagation()}
-                    className="shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-500/20"
-                  >
-                    Cadastre um currículo para se candidatar
-                  </Link>
-                )}
+              <div className="overflow-y-auto p-5 sm:p-6">
+                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  Descrição da vaga
+                </h3>
+                <div className="whitespace-pre-line text-sm leading-relaxed text-slate-300">
+                  {stripHtml(selected.description) || "Descrição não disponível para esta vaga."}
+                </div>
               </div>
             </article>
-          );
-        })}
-      </div>
-
-      {!isLoading && data?.items.length === 0 && (
-        <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
-          <p className="text-slate-300 font-medium">Nenhuma vaga encontrada</p>
-          <p className="text-slate-500 text-sm mt-1">Tente ampliar os filtros ou remover restrições de data/salário.</p>
+          ) : (
+            <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/20 p-10 text-center text-sm text-slate-500">
+              Selecione uma vaga para ver os detalhes.
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

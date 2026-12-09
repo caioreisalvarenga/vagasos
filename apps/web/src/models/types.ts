@@ -30,6 +30,15 @@ export interface RemoteJobFilter {
   postedAfter?: string;
   postedBefore?: string;
   sort: "recent" | "atsCompatibility";
+  page?: number;
+  pageSize?: number;
+}
+
+export interface RemoteJobsResult {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: Job[];
 }
 
 export interface Job {

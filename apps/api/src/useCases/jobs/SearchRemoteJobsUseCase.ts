@@ -164,9 +164,40 @@ export class SearchRemoteJobsUseCase {
       return db - da;
     });
 
-    const total = enriched.length;
+    // 4) Remove duplicatas da mesma vaga publicadas em fontes diferentes.
+    const dedupeKey = (job: { title: string; company: string }) =>
+      `${job.title} ${job.company}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    // Entre duplicatas, mantém a versão com descrição mais completa.
+    const bestByKey = new Map<string, (typeof enriched)[number]>();
+    for (const job of enriched) {
+      const key = dedupeKey(job);
+      if (!key) continue;
+      const existing = bestByKey.get(key);
+      if (!existing || (job.description?.length ?? 0) > (existing.description?.length ?? 0)) {
+        bestByKey.set(key, job);
+      }
+    }
+
+    const seen = new Set<string>();
+    const deduped = enriched
+      .map((job) => bestByKey.get(dedupeKey(job)) ?? job)
+      .filter((job) => {
+        const key = dedupeKey(job);
+        if (!key) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+    const total = deduped.length;
     const start = (filter.page - 1) * filter.pageSize;
-    const items = enriched.slice(start, start + filter.pageSize);
+    const items = deduped.slice(start, start + filter.pageSize);
 
     return { total, page: filter.page, pageSize: filter.pageSize, items };
   }
