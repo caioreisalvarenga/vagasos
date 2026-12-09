@@ -22,7 +22,7 @@ function ThemeToggle() {
   return (
     <button
       onClick={toggle}
-      className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-900 hover:text-white transition"
+      className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
       aria-label="Alternar tema"
     >
       {theme === "dark" ? "Claro" : "Escuro"}
@@ -99,7 +99,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-white transition"
+                className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
                 aria-label="Abrir menu"
                 aria-expanded={menuOpen}
               >
@@ -109,7 +109,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
               </button>
-              <Link to="/" className="text-lg font-semibold text-white tracking-tight">
+              <Link to="/" className="text-lg font-semibold text-slate-100 tracking-tight">
                 Vaga<span className="text-indigo-400">OS</span>
               </Link>
             </div>
@@ -140,11 +140,11 @@ function Shell({ children }: { children: React.ReactNode }) {
               aria-label="Menu"
             >
               <div className="flex items-center justify-between px-4 h-14 border-b border-slate-800">
-                <span className="text-sm font-medium text-white">Menu</span>
+                <span className="text-sm font-medium text-slate-100">Menu</span>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
-                  className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-white transition"
+                  className="inline-flex items-center justify-center rounded-md border border-slate-700 p-2 text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
                   aria-label="Fechar menu"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -162,8 +162,8 @@ function Shell({ children }: { children: React.ReactNode }) {
                       onClick={() => setMenuOpen(false)}
                       className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
                         isActive(item.to)
-                          ? "bg-slate-900 text-white font-medium"
-                          : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                          ? "bg-slate-900 text-slate-100 font-medium"
+                          : "text-slate-300 hover:bg-slate-900 hover:text-slate-100"
                       }`}
                     >
                       <span aria-hidden="true">{item.emoji}</span>
@@ -175,8 +175,8 @@ function Shell({ children }: { children: React.ReactNode }) {
                     onClick={() => setMenuOpen(false)}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition ${
                       isActive("/configs")
-                        ? "bg-slate-900 text-white font-medium"
-                        : "text-slate-300 hover:bg-slate-900 hover:text-white"
+                        ? "bg-slate-900 text-slate-100 font-medium"
+                        : "text-slate-300 hover:bg-slate-900 hover:text-slate-100"
                     }`}
                   >
                     <span aria-hidden="true">⚙️</span>
@@ -195,7 +195,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                   </div>
                   <button
                     onClick={() => { setMenuOpen(false); logout.mutate(); }}
-                    className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-900 hover:text-white transition"
+                    className="flex items-center gap-3 rounded-md px-3 py-2 text-left text-sm text-slate-300 hover:bg-slate-900 hover:text-slate-100 transition"
                   >
                     <span aria-hidden="true">🚪</span>
                     <span>Sair</span>
@@ -214,7 +214,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <div className="relative w-full max-w-lg rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl p-6 sm:p-8 max-h-[90vh] overflow-y-auto">
             <button
               onClick={() => setDonateOpen(false)}
-              className="absolute top-3 right-3 rounded-lg p-2 text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              className="absolute top-3 right-3 rounded-lg p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
               aria-label="Fechar"
             >
               ✕
@@ -222,7 +222,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
             <div className="text-center">
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-400 text-2xl mb-4">♥</div>
-              <h2 className="text-2xl font-extrabold text-white">Faça Uma Doação</h2>
+              <h2 className="text-2xl font-extrabold text-slate-100">Faça Uma Doação</h2>
               <p className="text-slate-400 mt-2 text-sm sm:text-base">
                 O VagaOS foi criado para ajudar pessoas a encontrar oportunidades remotas com mais facilidade. Se esta plataforma te ajudou ou pode ajudar alguém, considere fazer uma doação de qualquer valor. Sua contribuição mantém o projeto vivo e ajuda a alcançar mais pessoas. 💚
               </p>

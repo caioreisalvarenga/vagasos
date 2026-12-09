@@ -2,17 +2,149 @@
 @tailwind components;
 @tailwind utilities;
 
-html { color-scheme: dark; }
-html.dark { color-scheme: dark; }
-html:not(.dark) { color-scheme: light; }
+/*
+ * Tokens de cor (tema escuro = padrão / valores originais do slate).
+ * O tema claro inverte a semântica da escala: superfícies escuras viram
+ * claras e textos claros viram escuros, mantendo a hierarquia visual.
+ */
+:root {
+  --slate-50: 248 250 252;
+  --slate-100: 241 245 249;
+  --slate-200: 226 232 240;
+  --slate-300: 203 213 225;
+  --slate-400: 148 163 184;
+  --slate-500: 100 116 139;
+  --slate-600: 71 85 105;
+  --slate-700: 51 65 85;
+  --slate-800: 30 41 59;
+  --slate-900: 15 23 42;
+  --slate-950: 2 6 23;
+
+  color-scheme: dark;
+}
+
+html:not(.dark) {
+  --slate-50: 2 6 23;
+  --slate-100: 15 23 42;
+  --slate-200: 30 41 59;
+  --slate-300: 51 65 85;
+  --slate-400: 71 85 105;
+  --slate-500: 100 116 139;
+  --slate-600: 148 163 184;
+  --slate-700: 203 213 225;
+  --slate-800: 226 232 240;
+  --slate-900: 255 255 255;
+  --slate-950: 248 250 252;
+
+  color-scheme: light;
+}
 
 body {
   @apply bg-slate-950 text-slate-100 antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 html:not(.dark) body {
-  @apply bg-slate-100 text-slate-900;
+  background-image:
+    radial-gradient(1100px 560px at 50% -12%, rgb(99 102 241 / 0.1), transparent 60%),
+    radial-gradient(900px 480px at 100% -5%, rgb(16 185 129 / 0.07), transparent 55%);
+  background-attachment: fixed;
 }
 
-* { @apply border-slate-800; }
-html:not(.dark) * { @apply border-slate-200; }
+* {
+  @apply border-slate-800;
+}
+
+::selection {
+  background-color: rgb(99 102 241 / 0.3);
+}
+
+/* ------------------------------------------------------------------ */
+/* Ajustes finos do tema claro                                         */
+/* ------------------------------------------------------------------ */
+
+/* Sombras mais suaves para superfícies claras. */
+html:not(.dark) .shadow-glow {
+  box-shadow:
+    0 0 0 1px rgb(99 102 241 / 0.16),
+    0 10px 30px rgb(15 23 42 / 0.08);
+}
+
+/* Hover de itens que usam slate-900 (branco no claro) precisa de contraste. */
+html:not(.dark) .hover\:bg-slate-900:hover {
+  background-color: rgb(241 245 249);
+}
+
+html:not(.dark) .hover\:bg-slate-900\/80:hover {
+  background-color: rgb(248 250 252 / 0.9);
+}
+
+/* Overlays (drawer/modal) menos pesados no tema claro. */
+html:not(.dark) .bg-black\/50 {
+  background-color: rgb(15 23 42 / 0.3);
+}
+
+html:not(.dark) .bg-black\/70 {
+  background-color: rgb(15 23 42 / 0.4);
+}
+
+/* Textos de destaque suaves ficam escuros o suficiente no fundo claro. */
+html:not(.dark) .text-indigo-200 {
+  color: rgb(67 56 202);
+}
+html:not(.dark) .text-indigo-300 {
+  color: rgb(79 70 229);
+}
+html:not(.dark) .text-indigo-400 {
+  color: rgb(79 70 229);
+}
+html:not(.dark) .hover\:text-indigo-400:hover {
+  color: rgb(67 56 202);
+}
+
+html:not(.dark) .text-emerald-300 {
+  color: rgb(4 120 87);
+}
+html:not(.dark) .text-emerald-400 {
+  color: rgb(5 150 105);
+}
+
+html:not(.dark) .text-amber-200 {
+  color: rgb(180 83 9);
+}
+html:not(.dark) .text-amber-300 {
+  color: rgb(180 83 9);
+}
+html:not(.dark) .text-amber-400 {
+  color: rgb(217 119 6);
+}
+
+html:not(.dark) .text-red-200 {
+  color: rgb(185 28 28);
+}
+html:not(.dark) .text-red-300 {
+  color: rgb(220 38 38);
+}
+html:not(.dark) .text-red-300\/60 {
+  color: rgb(220 38 38 / 0.7);
+}
+html:not(.dark) .text-red-400 {
+  color: rgb(220 38 38);
+}
+
+html:not(.dark) .text-violet-300 {
+  color: rgb(124 58 237);
+}
+
+html:not(.dark) .text-cyan-300 {
+  color: rgb(14 116 144);
+}
+html:not(.dark) .text-blue-300 {
+  color: rgb(29 78 216);
+}
+html:not(.dark) .text-orange-300 {
+  color: rgb(194 65 12);
+}
+html:not(.dark) .text-rose-300 {
+  color: rgb(225 29 72);
+}

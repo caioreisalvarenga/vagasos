@@ -3,7 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#020617" />
     <title>VagaOS</title>
+    <script>
+      // Aplica o tema salvo antes da primeira pintura para evitar flash.
+      try {
+        var storedTheme = localStorage.getItem("vagaos-theme");
+        document.documentElement.classList.toggle("dark", storedTheme !== "light");
+      } catch (e) {
+        document.documentElement.classList.add("dark");
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
