@@ -107,6 +107,11 @@ export function RemoteJobsPage() {
     profile.data?.profile.baseResume?.trim() || profile.data?.profile.baseResumeEn?.trim()
   );
 
+  const getJobAtsScore = (job: Job) =>
+    typeof job.analysisScore === "number" ? job.analysisScore : typeof job.atsScore === "number" ? job.atsScore : null;
+
+  const getJobAtsLang = (job: Job) => (typeof job.analysisScore === "number" ? null : job.atsCvLang ?? null);
+
   const inputCls =
     "h-9 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
   const selectCls = `${inputCls} cursor-pointer`;
@@ -520,15 +525,16 @@ export function RemoteJobsPage() {
                     <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2 py-0.5 text-[11px] text-slate-300">
                       {formatSalary(job)}
                     </span>
-                    {typeof job.atsScore === "number" && (
-                      <span
-                        className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${atsTone(
-                          job.atsScore
-                        )}`}
-                      >
-                        ATS {job.atsScore}/100
-                      </span>
-                    )}
+                    {(() => {
+                      const score = getJobAtsScore(job);
+                      return typeof score === "number" ? (
+                        <span
+                          className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${atsTone(score)}`}
+                        >
+                          ATS {score}/100
+                        </span>
+                      ) : null;
+                    })()}
                   </div>
 
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-500">
@@ -582,16 +588,18 @@ export function RemoteJobsPage() {
                   <span className="rounded-full border border-slate-700 bg-slate-800/70 px-2.5 py-1 text-[11px] text-slate-300">
                     {timeAgo(selected.postedAt)}
                   </span>
-                  {typeof selected.atsScore === "number" && (
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${atsTone(
-                        selected.atsScore
-                      )}`}
-                    >
-                      Aderência currículo {selected.atsCvLang === "en" ? "EN" : "PT"}:{" "}
-                      {selected.atsScore}/100
-                    </span>
-                  )}
+                  {(() => {
+                    const score = getJobAtsScore(selected);
+                    const lang = getJobAtsLang(selected);
+                    return typeof score === "number" ? (
+                      <span
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${atsTone(score)}`}
+                      >
+                        {lang ? `Aderência currículo ${lang === "en" ? "EN" : "PT"}: ` : "Análise ATS: "}
+                        {score}/100
+                      </span>
+                    ) : null;
+                  })()}
                 </div>
 
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">

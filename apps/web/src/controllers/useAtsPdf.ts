@@ -11,6 +11,7 @@ export function useAtsPdf() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["applications"] });
+      qc.invalidateQueries({ queryKey: ["remote-jobs"] });
     }
   });
 }

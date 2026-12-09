@@ -57,6 +57,7 @@ export interface Job {
   postedAt?: string | null;
   atsScore?: number | null;
   atsCvLang?: "pt" | "en" | null;
+  analysisScore?: number | null;
 }
 
 export interface Application {

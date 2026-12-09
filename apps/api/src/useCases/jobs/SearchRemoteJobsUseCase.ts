@@ -149,7 +149,26 @@ export class SearchRemoteJobsUseCase {
 
     const enriched = allItems.map((job) => ({ ...job, ...computeAts(job) }));
 
-    enriched.sort((a, b) => {
+    // 4) Anexa a nota da última análise ATS já gerada para cada vaga.
+    const jobIds = enriched.map((job) => job.id);
+    const latestScores = new Map<string, number>();
+    if (jobIds.length > 0) {
+      const analyses = await prisma.atsAnalysis.findMany({
+        where: { userId, jobId: { in: jobIds } },
+        orderBy: { createdAt: "desc" },
+        select: { jobId: true, score: true }
+      });
+      for (const analysis of analyses) {
+        if (!latestScores.has(analysis.jobId)) latestScores.set(analysis.jobId, analysis.score);
+      }
+    }
+
+    const enrichedWithAnalysis = enriched.map((job) => ({
+      ...job,
+      analysisScore: latestScores.get(job.id) ?? null
+    }));
+
+    enrichedWithAnalysis.sort((a, b) => {
       if (filter.sort === "atsCompatibility") {
         const sa = a.atsScore ?? -1;
         const sb = b.atsScore ?? -1;
@@ -173,9 +192,8 @@ export class SearchRemoteJobsUseCase {
         .replace(/[^a-z0-9]+/g, " ")
         .trim();
 
-    // Entre duplicatas, mantém a versão com descrição mais completa.
-    const bestByKey = new Map<string, (typeof enriched)[number]>();
-    for (const job of enriched) {
+    const bestByKey = new Map<string, (typeof enrichedWithAnalysis)[number]>();
+    for (const job of enrichedWithAnalysis) {
       const key = dedupeKey(job);
       if (!key) continue;
       const existing = bestByKey.get(key);
@@ -185,7 +203,7 @@ export class SearchRemoteJobsUseCase {
     }
 
     const seen = new Set<string>();
-    const deduped = enriched
+    const deduped = enrichedWithAnalysis
       .map((job) => bestByKey.get(dedupeKey(job)) ?? job)
       .filter((job) => {
         const key = dedupeKey(job);
