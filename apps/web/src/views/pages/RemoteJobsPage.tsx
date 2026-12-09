@@ -148,8 +148,10 @@ export function RemoteJobsPage() {
 
   const goToPage = (page: number) => {
     const next = Math.min(Math.max(1, page), totalPages);
+    if (next === currentPage || isLoading) return;
     setFilter((f) => ({ ...f, page: next }));
     setMobileDetail(false);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const selectJob = (job: Job) => {
@@ -183,7 +185,7 @@ export function RemoteJobsPage() {
           <button
             type="button"
             onClick={() => goToPage(currentPage - 1)}
-            disabled={currentPage <= 1}
+            disabled={currentPage <= 1 || isLoading}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -192,12 +194,12 @@ export function RemoteJobsPage() {
             Anterior
           </button>
           <span className="text-xs tabular-nums text-slate-500 sm:text-sm">
-            Página {currentPage} de {totalPages}
+            {isLoading ? "Carregando..." : `Página ${currentPage} de ${totalPages}`}
           </span>
           <button
             type="button"
             onClick={() => goToPage(currentPage + 1)}
-            disabled={currentPage >= totalPages}
+            disabled={currentPage >= totalPages || isLoading}
             className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Próxima
