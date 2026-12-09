@@ -178,67 +178,35 @@ export function RemoteJobsPage() {
 
   const renderPagination = () => {
     if (totalPages <= 1) return null;
-    const rangeStart = total === 0 ? 0 : (currentPage - 1) * pageSize + 1;
-    const rangeEnd = Math.min(currentPage * pageSize, total);
     return (
       <div className="mt-2 border-t border-slate-800/80 pt-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-400">
-            <span className="text-slate-500">Resultados</span>{" "}
-            <span className="font-medium tabular-nums text-slate-200">{rangeStart}</span>
-            <span className="text-slate-500"> – </span>
-            <span className="font-medium tabular-nums text-slate-200">{rangeEnd}</span>
-            <span className="text-slate-500"> de </span>
-            <span className="font-medium tabular-nums text-slate-200">{total.toLocaleString("pt-BR")}</span>
-          </p>
-          <nav className="flex flex-wrap items-center gap-2" aria-label="Paginação de vagas">
-            <button
-              type="button"
-              onClick={() => goToPage(currentPage - 1)}
-              disabled={currentPage <= 1}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-              Anterior
-            </button>
-            <div className="flex items-center gap-1">
-              {pageList(currentPage, totalPages).map((p, i) =>
-                p === "…" ? (
-                  <span key={`gap-${i}`} className="px-2 text-slate-500" aria-hidden>
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => goToPage(p)}
-                    aria-current={p === currentPage ? "page" : undefined}
-                    className={`inline-flex h-10 min-w-10 items-center justify-center rounded-lg px-3 text-sm font-semibold tabular-nums transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
-                      p === currentPage
-                        ? "bg-indigo-600 text-white"
-                        : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
-                    }`}
-                  >
-                    {p}
-                  </button>
-                )
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => goToPage(currentPage + 1)}
-              disabled={currentPage >= totalPages}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Próxima
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-          </nav>
-        </div>
+        <nav className="flex items-center justify-between gap-3" aria-label="Paginação de vagas">
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage - 1)}
+            disabled={currentPage <= 1}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m15 18-6-6 6-6" />
+            </svg>
+            Anterior
+          </button>
+          <span className="text-xs tabular-nums text-slate-500 sm:text-sm">
+            Página {currentPage} de {totalPages}
+          </span>
+          <button
+            type="button"
+            onClick={() => goToPage(currentPage + 1)}
+            disabled={currentPage >= totalPages}
+            className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Próxima
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="m9 18 6-6-6-6" />
+            </svg>
+          </button>
+        </nav>
       </div>
     );
   };
