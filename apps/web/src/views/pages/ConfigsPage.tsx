@@ -39,7 +39,7 @@ export function ConfigsPage() {
     <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-3xl mx-auto space-y-6">
       <div>
         <p className="text-indigo-400 text-sm font-medium">Preferências</p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Configurações</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Configurações</h1>
         <p className="text-slate-400 text-sm mt-1">Gerencie sua conta, aparência e dados do VagaOS.</p>
       </div>
 
@@ -187,7 +187,7 @@ export function ConfigsPage() {
                 </svg>
               </span>
               <div>
-                <h3 className="text-base font-semibold text-white">Limpar todas as informações?</h3>
+                <h3 className="text-base font-semibold text-slate-100">Limpar todas as informações?</h3>
                 <p className="text-xs text-slate-400">Esta ação não pode ser desfeita.</p>
               </div>
             </div>

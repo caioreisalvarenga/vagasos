@@ -42,7 +42,7 @@ export function CvPage() {
     <div className="px-4 sm:px-6 py-6 sm:py-8 max-w-4xl mx-auto space-y-6">
       <div>
         <p className="text-indigo-400 text-sm font-medium">Seu currículo</p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Currículos</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Currículos</h1>
         <p className="text-slate-400 text-sm mt-1">
           Você pode salvar até 2 currículos em PDF: um em português e outro em inglês. A nota ATS usa o currículo mais compatível com o idioma da vaga.
         </p>

@@ -47,7 +47,7 @@ export function ApplicationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <p className="text-indigo-400 text-sm font-medium">Acompanhamento</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Candidaturas</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Candidaturas</h1>
           <p className="text-slate-400 text-sm mt-1">Veja as vagas que você já se candidatou</p>
         </div>
         {data && (
@@ -91,7 +91,7 @@ export function ApplicationsPage() {
         {(query || statusFilter !== "all") && (
           <button
             onClick={() => { setQuery(""); setStatusFilter("all"); }}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors sm:ml-auto"
+            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-slate-100 transition-colors sm:ml-auto"
           >
             Limpar filtros
           </button>
@@ -126,7 +126,7 @@ export function ApplicationsPage() {
               <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/40 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold leading-snug text-slate-100 line-clamp-2 group-hover:text-white">{app.job.title}</h2>
+                  <h2 className="font-semibold leading-snug text-slate-100 line-clamp-2 group-hover:text-slate-100">{app.job.title}</h2>
                   <p className="mt-1 truncate text-sm text-slate-400">{app.job.company} · {app.sourcePortal}</p>
                 </div>
                 <span
@@ -152,7 +152,7 @@ export function ApplicationsPage() {
                   href={app.job.sourceUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 transition-colors hover:bg-slate-800 hover:text-white"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-200 transition-colors hover:bg-slate-800 hover:text-slate-100"
                 >
                   Abrir vaga
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

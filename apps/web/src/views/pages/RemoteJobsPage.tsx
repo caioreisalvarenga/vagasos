@@ -35,7 +35,7 @@ export function RemoteJobsPage() {
     <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Encontre sua próxima vaga</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Encontre sua próxima vaga</h1>
           <p className="text-slate-400 text-sm mt-1">Salve seu currículo no menu <span className="text-indigo-300 font-medium">Currículos</span> pra poder se candidatar às vagas. Sem currículo cadastrado, não é possível se candidatar a nenhuma vaga.</p>
         </div>
         {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
@@ -174,7 +174,7 @@ export function RemoteJobsPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <h2 className="font-semibold text-slate-100 group-hover:text-white leading-snug line-clamp-2">{job.title}</h2>
+                  <h2 className="font-semibold text-slate-100 group-hover:text-slate-100 leading-snug line-clamp-2">{job.title}</h2>
                   <p className="text-sm text-slate-400 mt-1 truncate">{job.company}</p>
                 </div>
                 <div className="shrink-0 flex flex-col items-end gap-2">

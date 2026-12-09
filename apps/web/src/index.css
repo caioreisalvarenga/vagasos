@@ -34,7 +34,7 @@ html:not(.dark) {
   --slate-700: 203 213 225;
   --slate-800: 226 232 240;
   --slate-900: 255 255 255;
-  --slate-950: 248 250 252;
+  --slate-950: 246 248 252;
 
   color-scheme: light;
 }
@@ -45,9 +45,12 @@ body {
 }
 
 html:not(.dark) body {
+  background-color: rgb(246 248 252);
   background-image:
-    radial-gradient(1100px 560px at 50% -12%, rgb(99 102 241 / 0.1), transparent 60%),
-    radial-gradient(900px 480px at 100% -5%, rgb(16 185 129 / 0.07), transparent 55%);
+    radial-gradient(1200px 640px at 50% -18%, rgb(99 102 241 / 0.16), transparent 62%),
+    radial-gradient(900px 520px at 105% -10%, rgb(16 185 129 / 0.1), transparent 58%),
+    radial-gradient(700px 420px at -10% 30%, rgb(56 189 248 / 0.08), transparent 60%),
+    linear-gradient(180deg, rgb(248 250 252) 0%, rgb(243 246 251) 45%, rgb(238 242 248) 100%);
   background-attachment: fixed;
 }
 
@@ -70,13 +73,83 @@ html:not(.dark) .shadow-glow {
     0 10px 30px rgb(15 23 42 / 0.08);
 }
 
+/* Header claro e leve (sem backdrop-filter, que quebraria o drawer fixed). */
+html:not(.dark) header.sticky {
+  background-color: rgb(255 255 255 / 0.96);
+  border-color: rgb(226 232 240 / 0.9);
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.03), 0 12px 30px -24px rgb(15 23 42 / 0.45);
+}
+
+/* Menu lateral com cara de painel flutuante. */
+html:not(.dark) [role="dialog"][aria-label="Menu"] {
+  background-color: rgb(255 255 255 / 0.98);
+  border-color: rgb(226 232 240);
+  box-shadow: 28px 0 60px -32px rgb(15 23 42 / 0.4);
+}
+
+/* Cartões: superfície branca com sombra suave em vez de blocos cinza. */
+html:not(.dark) .bg-slate-900\/40 {
+  background-color: rgb(255 255 255 / 0.55);
+}
+html:not(.dark) .bg-slate-900\/55,
+html:not(.dark) .bg-slate-900\/60,
+html:not(.dark) .bg-slate-900\/70,
+html:not(.dark) .bg-slate-900 {
+  background-color: #ffffff;
+  border-color: rgb(226 232 240);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.04),
+    0 14px 34px -24px rgb(15 23 42 / 0.35);
+}
+
+/* Chips e badges menos pesados. */
+html:not(.dark) .bg-slate-800 {
+  background-color: rgb(241 245 249);
+}
+html:not(.dark) .bg-slate-800\/60 {
+  background-color: rgb(248 250 252 / 0.85);
+}
+html:not(.dark) .bg-slate-800\/80 {
+  background-color: rgb(241 245 249 / 0.9);
+}
+
+/* Inputs, selects e textareas brancos com borda suave. */
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html:not(.dark) select,
+html:not(.dark) textarea {
+  background-color: #ffffff;
+  border-color: rgb(226 232 240);
+}
+
+html:not(.dark) input::placeholder,
+html:not(.dark) textarea::placeholder {
+  color: rgb(148 163 184);
+}
+
+/* Item ativo do menu com destaque em indigo. */
+html:not(.dark) nav a.bg-slate-900 {
+  background: linear-gradient(90deg, rgb(238 242 255) 0%, rgb(255 255 255) 85%);
+  color: rgb(67 56 202);
+  box-shadow: inset 3px 0 0 rgb(99 102 241);
+}
+
 /* Hover de itens que usam slate-900 (branco no claro) precisa de contraste. */
 html:not(.dark) .hover\:bg-slate-900:hover {
   background-color: rgb(241 245 249);
 }
 
 html:not(.dark) .hover\:bg-slate-900\/80:hover {
-  background-color: rgb(248 250 252 / 0.9);
+  background-color: rgb(255 255 255);
+  border-color: rgb(199 210 254);
+  box-shadow:
+    0 0 0 1px rgb(99 102 241 / 0.14),
+    0 20px 44px -22px rgb(15 23 42 / 0.35);
+}
+
+html:not(.dark) .hover\:shadow-glow:hover {
+  box-shadow:
+    0 0 0 1px rgb(99 102 241 / 0.18),
+    0 20px 44px -22px rgb(15 23 42 / 0.35);
 }
 
 /* Overlays (drawer/modal) menos pesados no tema claro. */
