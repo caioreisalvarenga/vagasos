@@ -21,6 +21,10 @@ export function CvPage() {
   const saved = lang === "pt"
     ? Boolean(data?.profile.baseResume?.trim())
     : Boolean((data?.profile as any)?.baseResumeEn?.trim());
+  const savedFileName = lang === "pt"
+    ? data?.profile.preferences?.resumeFileNamePt
+    : data?.profile.preferences?.resumeFileNameEn;
+  const lastUpload = uploadCv.data?.lang === lang ? uploadCv.data : null;
 
   const tabCls = (active: boolean) =>
     `px-4 py-2 rounded-lg text-sm font-medium transition border ${active ? "bg-indigo-500/15 text-indigo-300 border-indigo-500/30" : "text-slate-300 border-slate-700 hover:bg-slate-800"}`;
@@ -52,7 +56,11 @@ export function CvPage() {
                     {lang === "pt" ? "Currículo em Português" : "Currículo em Inglês"}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {saved ? "PDF salvo. Envie outro arquivo para substituir." : "Envie seu currículo em PDF."}
+                    {saved
+                      ? savedFileName
+                        ? `Arquivo atual: ${savedFileName}`
+                        : "PDF salvo. Envie outro arquivo para substituir."
+                      : "Envie seu currículo em PDF."}
                   </p>
                 </div>
                 <span
@@ -73,12 +81,32 @@ export function CvPage() {
                 className="block w-full text-sm text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-indigo-500"
                 onChange={(e) => onUpload(e.target.files?.[0])}
               />
-              {uploadCv.isPending && <span className="text-sm text-slate-400">Enviando PDF...</span>}
-              {uploadCv.error && <p className="text-red-400 text-sm">{(uploadCv.error as Error).message}</p>}
-              {uploadCv.isSuccess && (
-                <p className="text-emerald-400 text-sm">
-                  Currículo em {uploadCv.data.lang === "en" ? "Inglês" : "Português"} salvo.
-                </p>
+
+              {uploadCv.isPending && (
+                <div className="flex items-center gap-2 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-2 text-sm text-indigo-300">
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent" />
+                  Enviando e validando o PDF...
+                </div>
+              )}
+
+              {uploadCv.error && (
+                <div className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+                  <span aria-hidden>⚠️</span>
+                  <span>
+                    <strong className="font-semibold">Não foi possível salvar.</strong>{" "}
+                    {(uploadCv.error as Error).message}
+                  </span>
+                </div>
+              )}
+
+              {!uploadCv.isPending && !uploadCv.error && lastUpload && (
+                <div className="flex items-start gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+                  <span aria-hidden>✅</span>
+                  <span>
+                    <strong className="font-semibold">PDF salvo com sucesso!</strong>{" "}
+                    <span className="break-all">{lastUpload.fileName ?? "currículo.pdf"}</span>
+                  </span>
+                </div>
               )}
             </div>
           </>

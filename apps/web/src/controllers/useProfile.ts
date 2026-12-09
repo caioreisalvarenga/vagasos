@@ -9,6 +9,10 @@ export interface CandidateProfile {
   skills: string[];
   baseResume: string;
   baseResumeEn: string;
+  preferences?: {
+    resumeFileNamePt?: string;
+    resumeFileNameEn?: string;
+  } | null;
 }
 
 export function useProfile() {
@@ -31,7 +35,7 @@ export function useProfile() {
     mutationFn: ({ file, lang }: { file: File; lang: "pt" | "en" }) => {
       const fd = new FormData();
       fd.append("file", file);
-      return api<{ profile: CandidateProfile; extractedChars: number; lang: "pt" | "en" }>(`/api/profile/upload-cv?lang=${lang}`, {
+      return api<{ profile: CandidateProfile; extractedChars: number; lang: "pt" | "en"; fileName?: string }>(`/api/profile/upload-cv?lang=${lang}`, {
         method: "POST",
         body: fd
       });

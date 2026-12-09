@@ -75,14 +75,32 @@ export async function profileController(app: FastifyInstance) {
       return reply.status(400).send({ error: "PDF sem texto legível suficiente. Verifique se não é imagem escaneada." });
     }
 
+    const prefKey = lang === "en" ? "resumeFileNameEn" : "resumeFileNamePt";
+    const existing = await prisma.candidateProfile.findUnique({ where: { userId: req.user.id } });
+    const currentPrefs = existing?.preferences && typeof existing.preferences === "object"
+      ? (existing.preferences as Record<string, unknown>)
+      : {};
+    const preferences = { ...currentPrefs, [prefKey]: file.filename || name } as Record<string, string>;
+
     const data = lang === "en" ? { baseResumeEn: text } : { baseResume: text };
     const profile = await prisma.candidateProfile.upsert({
       where: { userId: req.user.id },
-      create: { userId: req.user.id, baseResume: lang === "pt" ? text : "", baseResumeEn: lang === "en" ? text : "", skills: [] },
-      update: data
+      create: {
+        userId: req.user.id,
+        baseResume: lang === "pt" ? text : "",
+        baseResumeEn: lang === "en" ? text : "",
+        skills: [],
+        preferences
+      },
+      update: { ...data, preferences }
     });
 
-    return { profile, extractedChars: text.length, lang };
+    return {
+      profile,
+      extractedChars: text.length,
+      lang,
+      fileName: file.filename || name || "curriculo.pdf"
+    };
   });
 
   app.delete("/data", async (req) => {
@@ -96,7 +114,7 @@ export async function profileController(app: FastifyInstance) {
       prisma.answerRule.deleteMany({ where: { userId } }),
       prisma.candidateProfile.updateMany({
         where: { userId },
-        data: { baseResume: "", baseResumeEn: "", skills: [], headline: null, location: null }
+        data: { baseResume: "", baseResumeEn: "", skills: [], headline: null, location: null, preferences: {} }
       })
     ]);
 
