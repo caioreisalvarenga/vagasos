@@ -20,6 +20,11 @@ export function RemoteJobsPage() {
 
   const set = (patch: Partial<RemoteJobFilter>) => setFilter((f) => ({ ...f, ...patch }));
 
+  const parseSalary = (value: string) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? n : undefined;
+  };
+
   return (
     <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
@@ -98,12 +103,12 @@ export function RemoteJobsPage() {
 
           <label className="space-y-1.5 lg:col-span-4">
             <span className={labelCls}>Salário mínimo</span>
-            <input className={inputCls} type="number" placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: e.target.value ? Number(e.target.value) : undefined })} />
+            <input className={inputCls} type="number" min={0} placeholder="Ex: 5000" value={filter.minSalary ?? ""} onChange={(e) => set({ minSalary: parseSalary(e.target.value) })} />
           </label>
 
           <label className="space-y-1.5 lg:col-span-4">
             <span className={labelCls}>Salário máximo</span>
-            <input className={inputCls} type="number" placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: e.target.value ? Number(e.target.value) : undefined })} />
+            <input className={inputCls} type="number" min={0} placeholder="Ex: 20000" value={filter.maxSalary ?? ""} onChange={(e) => set({ maxSalary: parseSalary(e.target.value) })} />
           </label>
 
           <label className="space-y-1.5 lg:col-span-2">
