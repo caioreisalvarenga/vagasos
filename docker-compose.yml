@@ -33,10 +33,13 @@ services:
       APP_URL: http://localhost:5175
       WORKER_BASE_URL: http://worker:8000
       WORKER_INTERNAL_TOKEN: internal-worker-token-change-me
+      PDF_OUTPUT_DIR: /data/pdfs
       MAIL_FROM: "VagaOS <no-reply@vagaos.local>"
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - worker_data:/data
     ports:
       - "3001:3001"
     healthcheck:
