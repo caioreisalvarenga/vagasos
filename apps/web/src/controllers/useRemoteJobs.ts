@@ -10,7 +10,6 @@ export function useRemoteJobs(filter: RemoteJobFilter) {
 
   return useQuery({
     queryKey: ["remote-jobs", filter],
-    queryFn: () => api<RemoteJobsResult>(`/api/jobs/remote?${params.toString()}`),
-    placeholderData: (prev) => prev
+    queryFn: () => api<RemoteJobsResult>(`/api/jobs/remote?${params.toString()}`)
   });
 }

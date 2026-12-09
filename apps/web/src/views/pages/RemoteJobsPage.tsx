@@ -150,7 +150,6 @@ export function RemoteJobsPage() {
     const next = Math.min(Math.max(1, page), totalPages);
     setFilter((f) => ({ ...f, page: next }));
     setMobileDetail(false);
-    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const selectJob = (job: Job) => {
