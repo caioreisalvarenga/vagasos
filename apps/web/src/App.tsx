@@ -131,11 +131,8 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
               </button>
-              <Link to="/" className="group inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-100">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-600/20 text-sm font-bold text-indigo-200 ring-1 ring-inset ring-indigo-400/40">
-                  V
-                </span>
-                <span className="hidden sm:inline">
+              <Link to="/" className="group inline-flex items-center text-lg font-semibold tracking-tight text-slate-100">
+                <span>
                   Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span>
                 </span>
               </Link>

@@ -270,7 +270,23 @@ html:not(.dark) textarea::placeholder {
   color: rgb(148 163 184);
 }
 
-/* Item ativo do menu com destaque em indigo. */
+/* Item ativo do menu (drawer atual usa bg-indigo-500/15 text-indigo-100 no dark). */
+html:not(.dark) [role="dialog"] a.bg-indigo-500\/15,
+html:not(.dark) [role="dialog"] a[class*="bg-indigo-500\/15"] {
+  background-color: rgb(238 242 255) !important;
+  color: rgb(55 48 163) !important;
+  box-shadow: inset 3px 0 0 rgb(99 102 241);
+}
+html:not(.dark) [role="dialog"] a span[class*="bg-indigo-500"] {
+  background-color: rgb(224 231 255);
+}
+html:not(.dark) [role="dialog"] a span.text-indigo-400 {
+  color: rgb(79 70 229) !important;
+}
+html:not(.dark) [role="dialog"] a .shadow-\[0_0_8px_rgba\(129\,140\,248\,0\.8\)\] {
+  background-color: rgb(99 102 241) !important;
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.45) !important;
+}
 html:not(.dark) nav a.bg-slate-900 {
   background: linear-gradient(90deg, rgb(238 242 255) 0%, rgb(255 255 255) 85%);
   color: rgb(67 56 202);
