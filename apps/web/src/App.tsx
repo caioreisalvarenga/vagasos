@@ -114,14 +114,14 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl supports-[backdrop-filter]:bg-slate-950/70">
+      <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/95 backdrop-blur-md">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex h-14 items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700/80 bg-slate-900/50 text-slate-300 transition hover:border-indigo-500/40 hover:bg-slate-800/80 hover:text-slate-100"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-700 bg-slate-900/80 text-slate-300 shadow-sm transition hover:border-indigo-500/50 hover:bg-slate-800 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
                 aria-label="Abrir menu"
                 aria-expanded={menuOpen}
               >
@@ -131,12 +131,13 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
               </button>
-              <Link to="/" className="group inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-100">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500/20 to-violet-500/10 text-sm font-bold text-indigo-300 ring-1 ring-inset ring-indigo-500/30">
+              <Link to="/" className="group inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-100">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/30 to-violet-600/20 text-sm font-bold text-indigo-200 ring-1 ring-inset ring-indigo-400/40">
                   V
                 </span>
-                <span className="hidden sm:inline">Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span></span>
-                <span className="sm:hidden">Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span></span>
+                <span className="hidden sm:inline">
+                  Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span>
+                </span>
               </Link>
             </div>
 
@@ -144,7 +145,7 @@ function Shell({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => setDonateOpen(true)}
                 type="button"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/90 px-3 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-500"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-emerald-950/40 transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
                 <span aria-hidden>💚</span>
                 Doar
@@ -155,20 +156,21 @@ function Shell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
+      </header>
 
       {menuOpen && (
         <>
           <div
-            className="fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-slate-950/70"
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
           />
           <div
             ref={menuRef}
-            className="fixed inset-y-0 left-0 z-50 flex w-[min(22rem,88vw)] max-w-full flex-col border-r border-slate-800 bg-slate-950 shadow-2xl shadow-black/60"
+            className="fixed inset-y-0 left-0 z-50 flex w-[min(22rem,88vw)] max-w-full flex-col border-r border-slate-800 bg-slate-950 shadow-[0_0_60px_-12px_rgba(0,0,0,0.8)]"
             role="dialog"
             aria-modal="true"
-            aria-label="Menu de navegação"
+            aria-label="Menu"
           >
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-800 px-4">
               <div className="flex items-center gap-2.5">
@@ -288,7 +290,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </>
       )}
-      </header>
+
       <main className="relative max-w-7xl mx-auto">{children}</main>
 
       {donateOpen && (
