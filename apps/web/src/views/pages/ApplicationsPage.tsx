@@ -48,7 +48,7 @@ export function ApplicationsPage() {
         <div>
           <p className="text-indigo-400 text-sm font-medium">Acompanhamento</p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Candidaturas</h1>
-          <p className="text-slate-400 text-sm mt-1">Marque as vagas em que você já se candidatou.</p>
+          <p className="text-slate-400 text-sm mt-1">Veja as vagas que você já se candidatou</p>
         </div>
         {data && (
           <span className="inline-flex items-center gap-2 self-start rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-200">
