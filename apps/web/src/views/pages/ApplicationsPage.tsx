@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { useApplications } from "../../controllers/useApplications";
-import { downloadFile } from "../../models/api";
 import type { ApplicationStatus } from "../../models/types";
 
 const STATUSES: ApplicationStatus[] = [
@@ -11,7 +10,7 @@ const STATUSES: ApplicationStatus[] = [
 const STATUS_LABEL: Record<ApplicationStatus, string> = {
   NEW: "Nova",
   ANALYZED: "Analisada",
-  PDF_READY: "PDF pronto",
+  PDF_READY: "Processada",
   QUEUED_APPLY: "Na fila",
   NEEDS_USER_ACTION: "Ação necessária",
   APPLIED: "Aplicada",
@@ -72,8 +71,6 @@ export function ApplicationsPage() {
   const { data, isLoading, error, refetch, updateStatus } = useApplications();
   const [statusFilter, setStatusFilter] = useState<"" | ApplicationStatus>("");
   const [query, setQuery] = useState("");
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const byStatus = new Map<ApplicationStatus, number>();
@@ -97,25 +94,13 @@ export function ApplicationsPage() {
     });
   }, [data, query, statusFilter]);
 
-  const handleDownload = async (resumeId: string, fileName?: string) => {
-    setActionError(null);
-    setDownloadingId(resumeId);
-    try {
-      await downloadFile(`/api/ats/resumes/${resumeId}/download`, fileName);
-    } catch (e) {
-      setActionError((e as Error).message);
-    } finally {
-      setDownloadingId(null);
-    }
-  };
-
   return (
     <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <p className="text-indigo-400 text-sm font-medium">Acompanhamento</p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Candidaturas</h1>
-          <p className="text-slate-400 text-sm mt-1">Gerencie o andamento de cada candidatura e baixe o PDF gerado.</p>
+          <p className="text-slate-400 text-sm mt-1">Gerencie o andamento de cada candidatura.</p>
         </div>
         {data && (
           <div className="flex flex-wrap gap-2">
@@ -169,7 +154,6 @@ export function ApplicationsPage() {
           </button>
         </div>
       )}
-      {actionError && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{actionError}</div>}
       {updateStatus.error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{updateStatus.error.message}</div>}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -208,7 +192,6 @@ export function ApplicationsPage() {
                     value={app.status}
                     disabled={updateStatus.isPending}
                     onChange={(e) => {
-                      setActionError(null);
                       updateStatus.mutate({ id: app.id, status: e.target.value as ApplicationStatus });
                     }}
                   >
@@ -219,16 +202,6 @@ export function ApplicationsPage() {
                 </label>
 
                 <div className="flex items-center gap-2">
-                  {app.resume && (
-                    <button
-                      type="button"
-                      onClick={() => handleDownload(app.resume!.id, app.resume!.fileName)}
-                      disabled={downloadingId === app.resume.id}
-                      className="rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-sm text-slate-200 transition-colors hover:bg-slate-700 disabled:opacity-50"
-                    >
-                      {downloadingId === app.resume.id ? "Baixando..." : "Baixar PDF"}
-                    </button>
-                  )}
                   <a
                     href={app.job.sourceUrl}
                     target="_blank"
@@ -247,7 +220,7 @@ export function ApplicationsPage() {
       {!isLoading && !error && (data?.items.length ?? 0) === 0 && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
           <p className="font-medium text-slate-300">Nenhuma candidatura ainda</p>
-          <p className="mt-1 text-sm text-slate-500">Analise uma vaga e gere o PDF para iniciar o acompanhamento.</p>
+          <p className="mt-1 text-sm text-slate-500">Analise uma vaga para iniciar o acompanhamento.</p>
         </div>
       )}
 
