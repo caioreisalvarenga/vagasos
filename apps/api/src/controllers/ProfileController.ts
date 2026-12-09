@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { createRequire } from "node:module";
+import fs from "node:fs";
+import path from "node:path";
 import { prisma } from "../infrastructure/db.js";
 import { authenticate } from "../middleware/authenticate.js";
 
@@ -81,5 +83,33 @@ export async function profileController(app: FastifyInstance) {
     });
 
     return { profile, extractedChars: text.length, lang };
+  });
+
+  app.delete("/data", async (req) => {
+    const userId = req.user.id;
+
+    await prisma.$transaction([
+      prisma.application.deleteMany({ where: { userId } }),
+      prisma.generatedResume.deleteMany({ where: { userId } }),
+      prisma.atsAnalysis.deleteMany({ where: { userId } }),
+      prisma.job.deleteMany({ where: { userId } }),
+      prisma.answerRule.deleteMany({ where: { userId } }),
+      prisma.candidateProfile.updateMany({
+        where: { userId },
+        data: { baseResume: "", baseResumeEn: "", skills: [], headline: null, location: null }
+      })
+    ]);
+
+    try {
+      const baseDir = path.resolve(process.env.PDF_OUTPUT_DIR ?? "/data/pdfs");
+      const userDir = path.join(baseDir, `user_${userId}`);
+      if (userDir.startsWith(baseDir)) {
+        fs.rmSync(userDir, { recursive: true, force: true });
+      }
+    } catch {
+      // Falha ao remover arquivos não deve impedir a limpeza dos dados.
+    }
+
+    return { ok: true };
   });
 }
