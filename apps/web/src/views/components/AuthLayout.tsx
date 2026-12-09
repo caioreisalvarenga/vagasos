@@ -10,9 +10,10 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
       <div className="absolute top-4 right-4">
         <button
           onClick={toggle}
-          className="rounded-lg border border-slate-700 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 transition"
+          className="rounded-md border border-slate-700 px-2.5 py-1.5 text-xs text-slate-300 hover:bg-slate-900 hover:text-white transition"
+          aria-label="Alternar tema"
         >
-          {theme === "dark" ? "☀ Claro" : "☾ Escuro"}
+          {theme === "dark" ? "Claro" : "Escuro"}
         </button>
       </div>
       <div className="relative w-full max-w-md bg-slate-900/70 border border-slate-800 rounded-2xl shadow-glow backdrop-blur p-6 sm:p-8">
