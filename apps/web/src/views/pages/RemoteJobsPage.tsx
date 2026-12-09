@@ -24,14 +24,10 @@ export function RemoteJobsPage() {
     <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <p className="text-indigo-400 text-sm font-medium">Vagas 100% remotas</p>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Encontre sua próxima vaga</h1>
           <p className="text-slate-400 text-sm mt-1">Prioridade automática: PHP, depois ReactJS. Salve seu CV no menu <span className="text-indigo-300 font-medium">CV</span> para ver a nota ATS (0-100) em cada vaga.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">REMOTE ONLY</span>
-          {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
-        </div>
+        {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
       </div>
 
       <section className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur p-4 sm:p-5 space-y-4">
