@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useRemoteJobs } from "../../controllers/useRemoteJobs";
 import { useAtsPdf } from "../../controllers/useAtsPdf";
+import { useProfile } from "../../controllers/useProfile";
 import type { RemoteJobFilter } from "../../models/types";
 
 const initialFilter: RemoteJobFilter = {
@@ -13,6 +15,10 @@ export function RemoteJobsPage() {
   const [filter, setFilter] = useState<RemoteJobFilter>(initialFilter);
   const { data, isLoading, error } = useRemoteJobs(filter);
   const ats = useAtsPdf();
+  const profile = useProfile();
+  const hasCv = Boolean(
+    profile.data?.profile.baseResume?.trim() || profile.data?.profile.baseResumeEn?.trim()
+  );
 
   const inputCls = "h-9 w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500/40";
   const selectCls = `${inputCls} cursor-pointer`;
@@ -30,7 +36,7 @@ export function RemoteJobsPage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">Encontre sua próxima vaga</h1>
-          <p className="text-slate-400 text-sm mt-1">Prioridade automática: PHP, depois ReactJS. Salve seu CV no menu <span className="text-indigo-300 font-medium">CV</span> para ver a nota ATS (0-100) em cada vaga.</p>
+          <p className="text-slate-400 text-sm mt-1">Salve seu CV no menu <span className="text-indigo-300 font-medium">CV</span> pra poder se candidatar às vagas. Sem CV cadastrado, não é possível se candidatar a nenhuma vaga.</p>
         </div>
         {data && <span className="text-xs text-slate-400">{data.total} vagas</span>}
       </div>
@@ -133,6 +139,21 @@ export function RemoteJobsPage() {
         </div>
       </section>
 
+      {profile.isSuccess && !hasCv && (
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200 sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex items-center gap-2">
+            <span aria-hidden>⚠️</span>
+            Cadastre seu CV para poder se candidatar às vagas.
+          </span>
+          <Link
+            to="/cv"
+            className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-400"
+          >
+            Cadastrar CV
+          </Link>
+        </div>
+      )}
+
       {isLoading && (
         <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-8 text-center text-slate-400">Buscando vagas remotas...</div>
       )}
@@ -188,16 +209,26 @@ export function RemoteJobsPage() {
                 <span className="text-xs text-slate-500">
                   {job.postedAt ? `Publicada em ${new Date(job.postedAt).toLocaleDateString("pt-BR")}` : "Data não informada"}
                 </span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    ats.mutate(job.id);
-                  }}
-                  disabled={ats.isPending}
-                  className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium px-3 py-2 transition shadow-lg shadow-indigo-900/20"
-                >
-                  {ats.isPending ? "Analisando..." : "Analisar ATS + PDF"}
-                </button>
+                {hasCv ? (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      ats.mutate(job.id);
+                    }}
+                    disabled={ats.isPending}
+                    className="shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-xs font-medium px-3 py-2 transition shadow-lg shadow-indigo-900/20"
+                  >
+                    {ats.isPending ? "Analisando..." : "Analisar ATS + PDF"}
+                  </button>
+                ) : (
+                  <Link
+                    to="/cv"
+                    onClick={(e) => e.stopPropagation()}
+                    className="shrink-0 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-500/20"
+                  >
+                    Cadastre um CV para se candidatar
+                  </Link>
+                )}
               </div>
             </article>
           );
