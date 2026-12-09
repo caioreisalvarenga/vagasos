@@ -1,9 +1,9 @@
 import { ApplicationStatus, type PrismaClient } from "@prisma/client";
 
 const allowed: Record<ApplicationStatus, ApplicationStatus[]> = {
-  NEW: ["ANALYZED", "WITHDRAWN", "FAILED"],
-  ANALYZED: ["PDF_READY", "WITHDRAWN", "FAILED"],
-  PDF_READY: ["QUEUED_APPLY", "WITHDRAWN", "FAILED"],
+  NEW: ["ANALYZED", "APPLIED", "WITHDRAWN", "FAILED"],
+  ANALYZED: ["PDF_READY", "APPLIED", "WITHDRAWN", "FAILED"],
+  PDF_READY: ["QUEUED_APPLY", "APPLIED", "WITHDRAWN", "FAILED"],
   QUEUED_APPLY: ["APPLIED", "NEEDS_USER_ACTION", "FAILED", "WITHDRAWN"],
   NEEDS_USER_ACTION: ["QUEUED_APPLY", "APPLIED", "WITHDRAWN", "FAILED"],
   APPLIED: ["INTERVIEW", "OFFER", "REJECTED", "WITHDRAWN"],
