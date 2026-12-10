@@ -12,7 +12,7 @@ export function LoginPage() {
   const inputCls = "w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2.5 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50";
 
   return (
-    <AuthLayout title="Entrar no VagaOS" subtitle="Acesse sua conta para gerenciar vagas remotas">
+    <AuthLayout>
       <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); await login.mutateAsync({ email, password }); nav("/"); }}>
         <div>
           <label className="block text-sm font-medium mb-1 text-slate-300">E-mail</label>

@@ -131,7 +131,8 @@ function Shell({ children }: { children: React.ReactNode }) {
                   <line x1="3" y1="18" x2="21" y2="18" />
                 </svg>
               </button>
-              <Link to="/" className="group inline-flex items-center text-lg font-semibold tracking-tight text-slate-100">
+              <Link to="/" className="group inline-flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-100">
+                <img src="/favicon.svg" alt="" aria-hidden="true" className="h-8 w-8 rounded-lg shadow-sm" />
                 <span>
                   Vaga<span className="text-indigo-400 group-hover:text-indigo-300">OS</span>
                 </span>
