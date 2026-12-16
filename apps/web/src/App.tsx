@@ -83,10 +83,18 @@ function Shell({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="min-h-screen flex items-center justify-center text-slate-500">Carregando...</div>;
   if (!user) return <Navigate to="/login" replace />;
 
+  const NavIcon = ({ name }: { name: string }) => {
+    const common = { width: 18, height: 18, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
+    if (name === "jobs") return <svg {...common}><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>;
+    if (name === "applications") return <svg {...common}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>;
+    if (name === "cv") return <svg {...common}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>;
+    return <svg {...common}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1 1 0 0 0 .2 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.8.2 1 1 0 0 0-.2.6V21a2 2 0 0 1-4 0v-.1a1 1 0 0 0-1.8-.2 1 1 0 0 0-1.8-.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0-.2-1.8 1 1 0 0 0-.6-.2H3a2 2 0 0 1 0-4h.1a1 1 0 0 0 .2-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.8-.2 1 1 0 0 0 .2-.6V3a2 2 0 0 1 4 0v.1a1 1 0 0 0 1.8.2 1 1 0 0 0 1.8.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0 .2 1.8 1 1 0 0 0 .6.2H21a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.5.2Z"/></svg>;
+  };
+
   const navItems = [
-    { to: "/", label: "Vagas", emoji: "🌎" },
-    { to: "/applications", label: "Candidaturas", emoji: "📋" },
-    { to: "/cv", label: "Currículos", emoji: "📄" }
+    { to: "/", label: "Vagas", icon: "jobs" },
+    { to: "/applications", label: "Candidaturas", icon: "applications" },
+    { to: "/cv", label: "Currículos", icon: "cv" }
   ];
 
   const isActive = (to: string) => (to === "/" ? location.pathname === "/" : location.pathname.startsWith(to));
@@ -184,51 +192,27 @@ function Shell({ children }: { children: React.ReactNode }) {
                       key={`${item.to}-${item.label}`}
                       to={item.to}
                       onClick={() => setMenuOpen(false)}
-                      className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
                         isActive(item.to)
-                          ? "bg-indigo-500/15 text-indigo-100 ring-1 ring-inset ring-indigo-500/30"
-                          : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-50"
+                          ? "bg-indigo-500/15 text-indigo-100"
+                          : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100"
                       }`}
                     >
-                      <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition ${
-                          isActive(item.to)
-                            ? "bg-indigo-500/25"
-                            : "bg-slate-800/90 group-hover:bg-slate-700"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {item.emoji}
-                      </span>
+                      <span className={`${isActive(item.to) ? "text-indigo-300" : "text-slate-400"}`}><NavIcon name={item.icon} /></span>
                       <span className="flex-1">{item.label}</span>
-                      {isActive(item.to) && (
-                        <span className="h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.8)]" aria-hidden />
-                      )}
                     </Link>
                   ))}
                   <Link
                     to="/configs"
                     onClick={() => setMenuOpen(false)}
-                    className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
                       isActive("/configs")
-                        ? "bg-indigo-500/15 text-indigo-100 ring-1 ring-inset ring-indigo-500/30"
-                        : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-50"
+                        ? "bg-indigo-500/15 text-indigo-100"
+                        : "text-slate-300 hover:bg-slate-800/70 hover:text-slate-100"
                     }`}
                   >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg transition ${
-                        isActive("/configs")
-                          ? "bg-indigo-500/25"
-                          : "bg-slate-800/90 group-hover:bg-slate-700"
-                      }`}
-                      aria-hidden="true"
-                    >
-                      ⚙️
-                    </span>
+                    <span className={`${isActive("/configs") ? "text-indigo-300" : "text-slate-400"}`}><NavIcon name="configs" /></span>
                     <span className="flex-1">Configurações</span>
-                    {isActive("/configs") && (
-                      <span className="h-2 w-2 rounded-full bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.8)]" aria-hidden />
-                    )}
                   </Link>
                 </nav>
               </div>
@@ -244,9 +228,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                         setMenuOpen(false);
                       }}
                       type="button"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600/90 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                     >
-                      💚 Doar
+                      Doar
                     </button>
                   </div>
                 </div>
@@ -256,11 +240,9 @@ function Shell({ children }: { children: React.ReactNode }) {
                     setMenuOpen(false);
                     logout.mutate();
                   }}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+                  className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-slate-400 transition hover:bg-red-500/10 hover:text-red-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-800/90 text-lg" aria-hidden="true">
-                    🚪
-                  </span>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                   <span>Sair da conta</span>
                 </button>
               </div>
