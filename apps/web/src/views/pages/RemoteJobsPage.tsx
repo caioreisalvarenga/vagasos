@@ -112,12 +112,12 @@ export function RemoteJobsPage() {
   useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...filter, page: 1, refresh: false })); } catch {} }, [filter]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetail, setMobileDetail] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(() => localStorage.getItem("vagaos.onboarding.done") !== "1");
+  const [showAlertsModal, setShowAlertsModal] = useState(false);
   const [profiles, setProfiles] = useState<Array<{name:string; filter: RemoteJobFilter}>>(() => { try { return JSON.parse(localStorage.getItem("vagaos.searchProfiles")||"[]"); } catch { return []; } });
   const [newProfile, setNewProfile] = useState("");
   const saveProfiles = (next:Array<{name:string; filter: RemoteJobFilter}>) => { setProfiles(next); localStorage.setItem("vagaos.searchProfiles", JSON.stringify(next)); };
   const [alerts, setAlerts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("vagaos.alerts")||"[]"); } catch { return []; } });
-  const addAlert = () => { const label = `${filter.query || "remoto"}${filter.source ? " · "+filter.source : ""}`; const next = Array.from(new Set([label, ...alerts])).slice(0,10); setAlerts(next); localStorage.setItem("vagaos.alerts", JSON.stringify(next)); toast.push("success","Alerta salvo localmente."); };
+  const addAlert = () => { const label = `${filter.query || "remoto"}${filter.source ? " · "+filter.source : ""}`; const next = Array.from(new Set([label, ...alerts])).slice(0,10); setAlerts(next); localStorage.setItem("vagaos.alerts", JSON.stringify(next)); toast.push("success","Alerta de vaga salvo."); };
   const listTopRef = useRef<HTMLDivElement | null>(null);
   const detailRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, error } = useRemoteJobs(filter);
@@ -191,6 +191,13 @@ export function RemoteJobsPage() {
     setSelectedId(job.id);
     setMobileDetail(true);
   };
+
+  useEffect(() => {
+    if (!showAlertsModal) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowAlertsModal(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showAlertsModal]);
 
   useEffect(() => {
     if (!mobileDetail || window.innerWidth >= 1024) return;
@@ -294,6 +301,12 @@ export function RemoteJobsPage() {
               className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200"
             >
               Atualizar vagas
+            </button>
+            <button
+              onClick={() => setShowAlertsModal(true)}
+              className="text-xs font-medium text-slate-400 transition-colors hover:text-indigo-400"
+            >
+              Alertas de vaga
             </button>
             <button
               onClick={() => {
@@ -436,34 +449,37 @@ export function RemoteJobsPage() {
         </div>
       </section>
 
-      {showOnboarding && (
-        <section className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-semibold text-slate-100">Onboarding rápido</h2>
-              <p className="text-sm text-slate-400">Configure o básico para começar.</p>
+      {showAlertsModal && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm" onClick={() => setShowAlertsModal(false)} />
+          <div className="relative w-full max-w-2xl rounded-2xl border border-indigo-500/20 bg-slate-900 p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-slate-100">Alerta de vaga</h2>
+                <p className="text-sm text-slate-400">Salve perfis e alertas para seus filtros.</p>
+              </div>
+              <button onClick={() => setShowAlertsModal(false)} aria-label="Fechar" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800">✕</button>
             </div>
-            <button onClick={() => { localStorage.setItem("vagaos.onboarding.done","1"); setShowOnboarding(false); }} className="text-xs text-slate-400 hover:text-slate-200">Concluir</button>
+            <div className="grid gap-2 sm:grid-cols-3 text-sm">
+              <div className={`rounded-lg border p-3 ${hasCv ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-950/60 text-slate-300"}`}>1. Cadastrar CV {hasCv ? "✓" : ""}</div>
+              <div className="rounded-lg border border-slate-700 bg-slate-950/60 p-3 text-slate-300">2. Definir filtro/perfil</div>
+              <div className="rounded-lg border border-slate-700 bg-slate-950/60 p-3 text-slate-300">3. Buscar e candidatar-se</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link to="/cv" onClick={() => setShowAlertsModal(false)} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">Cadastrar CV</Link>
+              <button onClick={addAlert} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar alerta deste filtro</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <input value={newProfile} onChange={(e)=>setNewProfile(e.target.value)} placeholder="Nome do perfil (ex: React remoto)" className="h-9 rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100" />
+              <button onClick={() => { if(!newProfile.trim()) return; const next=[{name:newProfile.trim(), filter}, ...profiles.filter(p=>p.name!==newProfile.trim())].slice(0,8); saveProfiles(next); setNewProfile(""); toast.push("success","Perfil salvo."); }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar perfil</button>
+              {profiles.map((p) => (
+                <button key={p.name} onClick={() => { setFilter({ ...p.filter, page: 1, refresh: true }); setShowAlertsModal(false); }} className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800">{p.name}</button>
+              ))}
+              {profiles.length>0 && <button onClick={()=>saveProfiles([])} className="text-xs text-slate-500 hover:text-slate-300">Limpar perfis</button>}
+            </div>
+            {alerts.length>0 && <p className="text-xs text-slate-500">Alertas de vaga salvos: {alerts.join(" | ")}</p>}
           </div>
-          <div className="grid gap-2 sm:grid-cols-3 text-sm">
-            <div className={`rounded-lg border p-3 ${hasCv ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-900/60 text-slate-300"}`}>1. Cadastrar CV {hasCv ? "✓" : ""}</div>
-            <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-slate-300">2. Definir filtro/perfil</div>
-            <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-slate-300">3. Buscar e candidatar-se</div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Link to="/cv" className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">Cadastrar CV</Link>
-            <button onClick={addAlert} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar alerta deste filtro</button>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={newProfile} onChange={(e)=>setNewProfile(e.target.value)} placeholder="Nome do perfil (ex: React remoto)" className="h-9 rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100" />
-            <button onClick={() => { if(!newProfile.trim()) return; const next=[{name:newProfile.trim(), filter}, ...profiles.filter(p=>p.name!==newProfile.trim())].slice(0,8); saveProfiles(next); setNewProfile(""); toast.push("success","Perfil salvo."); }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar perfil</button>
-            {profiles.map((p) => (
-              <button key={p.name} onClick={() => setFilter({ ...p.filter, page: 1, refresh: true })} className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800">{p.name}</button>
-            ))}
-            {profiles.length>0 && <button onClick={()=>saveProfiles([])} className="text-xs text-slate-500 hover:text-slate-300">Limpar perfis</button>}
-          </div>
-          {alerts.length>0 && <p className="text-xs text-slate-500">Alertas salvos: {alerts.join(" | ")}</p>}
-        </section>
+        </div>
       )}
 
       {profile.isSuccess && !hasCv && (
