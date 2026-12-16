@@ -58,6 +58,7 @@ model User {
   resumes        GeneratedResume[]
   applications   Application[]
   answerRules    AnswerRule[]
+  jobPreferences UserJobPreference[]
 }
 
 model CandidateProfile {
@@ -121,10 +122,27 @@ model Job {
   analyses           AtsAnalysis[]
   resumes            GeneratedResume[]
   applications       Application[]
+  preferences        UserJobPreference[]
 
   @@unique([source, sourceUrl])
   @@index([workMode, postedAt])
   @@index([salaryMin, salaryMax])
+}
+
+model UserJobPreference {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  favorite  Boolean  @default(false)
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId, hidden, favorite])
 }
 
 model AtsAnalysis {

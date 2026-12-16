@@ -1,19 +1,31 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRemoteJobs } from "../../controllers/useRemoteJobs";
 import { useAtsPdf } from "../../controllers/useAtsPdf";
 import { useProfile } from "../../controllers/useProfile";
+import { api } from "../../models/api";
+import { useToast } from "../components/Toasts";
 import type { Job, RemoteJobFilter } from "../../models/types";
 
 const PAGE_SIZE_OPTIONS = [10];
 
-const initialFilter: RemoteJobFilter = {
+const STORAGE_KEY = "vagaos.jobs.filters.v1";
+const defaultFilter: RemoteJobFilter = {
   workMode: "REMOTE",
   includeUndisclosedSalary: true,
   sort: "recent",
   refresh: true,
   page: 1,
   pageSize: 10
+};
+const loadInitialFilter = (): RemoteJobFilter => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultFilter;
+    const parsed = JSON.parse(raw);
+    return { ...defaultFilter, ...parsed, workMode: "REMOTE", refresh: true, page: 1 };
+  } catch { return defaultFilter; }
 };
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -96,14 +108,34 @@ function pageList(current: number, total: number): (number | "…")[] {
 }
 
 export function RemoteJobsPage() {
-  const [filter, setFilter] = useState<RemoteJobFilter>(initialFilter);
+  const [filter, setFilter] = useState<RemoteJobFilter>(loadInitialFilter);
+  useEffect(() => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...filter, page: 1, refresh: false })); } catch {} }, [filter]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetail, setMobileDetail] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => localStorage.getItem("vagaos.onboarding.done") !== "1");
+  const [profiles, setProfiles] = useState<Array<{name:string; filter: RemoteJobFilter}>>(() => { try { return JSON.parse(localStorage.getItem("vagaos.searchProfiles")||"[]"); } catch { return []; } });
+  const [newProfile, setNewProfile] = useState("");
+  const saveProfiles = (next:Array<{name:string; filter: RemoteJobFilter}>) => { setProfiles(next); localStorage.setItem("vagaos.searchProfiles", JSON.stringify(next)); };
+  const [alerts, setAlerts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("vagaos.alerts")||"[]"); } catch { return []; } });
+  const addAlert = () => { const label = `${filter.query || "remoto"}${filter.source ? " · "+filter.source : ""}`; const next = Array.from(new Set([label, ...alerts])).slice(0,10); setAlerts(next); localStorage.setItem("vagaos.alerts", JSON.stringify(next)); toast.push("success","Alerta salvo localmente."); };
   const listTopRef = useRef<HTMLDivElement | null>(null);
   const detailRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, error } = useRemoteJobs(filter);
   const ats = useAtsPdf();
   const profile = useProfile();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const prefMutation = useMutation({
+    mutationFn: (input: { id: string; favorite?: boolean; hidden?: boolean }) =>
+      api(`/api/jobs/${input.id}/preference`, { method: "PATCH", body: JSON.stringify({ favorite: input.favorite, hidden: input.hidden }) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["remote-jobs"] }); toast.push("success", "Preferência atualizada."); },
+    onError: (e: Error) => toast.push("error", e.message)
+  });
+  const quickApply = useMutation({
+    mutationFn: (jobId: string) => api("/api/applications", { method: "POST", body: JSON.stringify({ jobId, status: "APPLIED" }) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["remote-jobs"] }); qc.invalidateQueries({ queryKey: ["applications"] }); toast.push("success", "Candidatura marcada como aplicada."); },
+    onError: (e: Error) => toast.push("error", e.message)
+  });
   const hasCv = Boolean(
     profile.data?.profile.baseResume?.trim() || profile.data?.profile.baseResumeEn?.trim()
   );
@@ -258,8 +290,14 @@ export function RemoteJobsPage() {
               Sem salário informado
             </label>
             <button
+              onClick={() => setFilter((f) => ({ ...f, refresh: true, page: 1 }))}
+              className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200"
+            >
+              Atualizar vagas
+            </button>
+            <button
               onClick={() => {
-                setFilter(initialFilter);
+                setFilter(defaultFilter);
                 setMobileDetail(false);
               }}
               className="text-xs font-medium text-slate-400 transition-colors hover:text-indigo-400"
@@ -267,6 +305,19 @@ export function RemoteJobsPage() {
               Limpar filtros
             </button>
           </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => updateFilter({ favoritesOnly: !filter.favoritesOnly })}
+            className={`rounded-full border px-3 py-1 text-xs ${filter.favoritesOnly ? "border-amber-500/40 bg-amber-500/10 text-amber-300" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
+            ★ Favoritas
+          </button>
+          <button type="button" onClick={() => updateFilter({ showHidden: !filter.showHidden })}
+            className={`rounded-full border px-3 py-1 text-xs ${filter.showHidden ? "border-slate-500 bg-slate-700/40 text-slate-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
+            {filter.showHidden ? "Mostrando ocultas" : "Mostrar ocultas"}
+          </button>
+          {filter.query && <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">Busca: {filter.query}</span>}
+          {filter.source && <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">Fonte: {sourceLabel(filter.source)}</span>}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
@@ -385,6 +436,36 @@ export function RemoteJobsPage() {
         </div>
       </section>
 
+      {showOnboarding && (
+        <section className="rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-5 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-slate-100">Onboarding rápido</h2>
+              <p className="text-sm text-slate-400">Configure o básico para começar.</p>
+            </div>
+            <button onClick={() => { localStorage.setItem("vagaos.onboarding.done","1"); setShowOnboarding(false); }} className="text-xs text-slate-400 hover:text-slate-200">Concluir</button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-3 text-sm">
+            <div className={`rounded-lg border p-3 ${hasCv ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200" : "border-slate-700 bg-slate-900/60 text-slate-300"}`}>1. Cadastrar CV {hasCv ? "✓" : ""}</div>
+            <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-slate-300">2. Definir filtro/perfil</div>
+            <div className="rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-slate-300">3. Buscar e candidatar-se</div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/cv" className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-medium text-white hover:bg-indigo-500">Cadastrar CV</Link>
+            <button onClick={addAlert} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar alerta deste filtro</button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input value={newProfile} onChange={(e)=>setNewProfile(e.target.value)} placeholder="Nome do perfil (ex: React remoto)" className="h-9 rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100" />
+            <button onClick={() => { if(!newProfile.trim()) return; const next=[{name:newProfile.trim(), filter}, ...profiles.filter(p=>p.name!==newProfile.trim())].slice(0,8); saveProfiles(next); setNewProfile(""); toast.push("success","Perfil salvo."); }} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Salvar perfil</button>
+            {profiles.map((p) => (
+              <button key={p.name} onClick={() => setFilter({ ...p.filter, page: 1, refresh: true })} className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:bg-slate-800">{p.name}</button>
+            ))}
+            {profiles.length>0 && <button onClick={()=>saveProfiles([])} className="text-xs text-slate-500 hover:text-slate-300">Limpar perfis</button>}
+          </div>
+          {alerts.length>0 && <p className="text-xs text-slate-500">Alertas salvos: {alerts.join(" | ")}</p>}
+        </section>
+      )}
+
       {profile.isSuccess && !hasCv && (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200 sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-2">
@@ -482,6 +563,8 @@ export function RemoteJobsPage() {
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    {job.isFavorite && <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] text-amber-300">★ Favorita</span>}
+                    {job.isHidden && <span className="rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-400">Oculta</span>}
                     <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] text-emerald-300">
                       Remoto
                     </span>
@@ -565,7 +648,7 @@ export function RemoteJobsPage() {
                   })()}
                 </div>
 
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                <div className="mt-4 flex flex-wrap gap-2">
                   <a
                     href={selected.sourceUrl}
                     target="_blank"
@@ -579,6 +662,22 @@ export function RemoteJobsPage() {
                       <path d="M10 14 21 3" />
                     </svg>
                   </a>
+                  <button type="button" onClick={() => prefMutation.mutate({ id: selected.id, favorite: !selected.isFavorite })}
+                    className={`rounded-lg border px-3 py-2 text-sm ${selected.isFavorite ? "border-amber-500/40 bg-amber-500/10 text-amber-300" : "border-slate-700 text-slate-300 hover:bg-slate-800"}`}>
+                    {selected.isFavorite ? "★ Favorita" : "☆ Favoritar"}
+                  </button>
+                  <button type="button" onClick={() => prefMutation.mutate({ id: selected.id, hidden: !selected.isHidden })}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
+                    {selected.isHidden ? "Desocultar" : "Ocultar"}
+                  </button>
+                  <button type="button" onClick={() => quickApply.mutate(selected.id)} disabled={quickApply.isPending}
+                    className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50">
+                    {quickApply.isPending ? "Salvando..." : "Marcar candidatado"}
+                  </button>
+                  <button type="button" onClick={async () => { await navigator.clipboard.writeText(selected.sourceUrl); toast.push("success", "Link da vaga copiado."); }}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
+                    Copiar link
+                  </button>
 
                   {hasCv ? (
                     <button

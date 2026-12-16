@@ -8,6 +8,64 @@ import { transitionApplication } from "../useCases/applications/applicationState
 export async function applicationController(app: FastifyInstance) {
   app.addHook("preHandler", authenticate);
 
+  app.post("/", async (req) => {
+    const body = z.object({
+      jobId: z.string().min(1),
+      status: z.nativeEnum(ApplicationStatus).optional(),
+      notes: z.string().max(2000).optional()
+    }).parse(req.body);
+
+    const job = await prisma.job.findUnique({ where: { id: body.jobId } });
+    if (!job) throw Object.assign(new Error("Vaga não encontrada"), { statusCode: 404 });
+
+    const existing = await prisma.application.findUnique({
+      where: { userId_jobId: { userId: req.user.id, jobId: body.jobId } }
+    });
+
+    if (existing) {
+      if (body.status && body.status !== existing.status) {
+        await transitionApplication(prisma, existing.id, req.user.id, body.status, "USER", "Atualização rápida");
+      }
+      const updated = await prisma.application.update({
+        where: { id: existing.id },
+        data: { ...(body.notes !== undefined ? { notes: body.notes } : {}) },
+        include: { job: true, resume: true }
+      });
+      return { application: updated };
+    }
+
+    const created = await prisma.application.create({
+      data: {
+        userId: req.user.id,
+        jobId: body.jobId,
+        status: body.status ?? ApplicationStatus.NEW,
+        sourcePortal: job.source,
+        notes: body.notes,
+        ...(body.status === ApplicationStatus.APPLIED ? { appliedAt: new Date() } : {})
+      },
+      include: { job: true, resume: true }
+    });
+    await prisma.applicationEvent.create({
+      data: { applicationId: created.id, fromStatus: null, toStatus: created.status, actor: "USER", reason: "Criação manual" }
+    });
+    return { application: created };
+  });
+
+  app.get("/export.csv", async (req, reply) => {
+    const items = await prisma.application.findMany({
+      where: { userId: req.user.id },
+      include: { job: true },
+      orderBy: { updatedAt: "desc" }
+    });
+    const header = ["status","empresa","vaga","fonte","url","aplicadoEm","atualizadoEm","notas"];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""').replace(/\n/g, " ")}"`;
+    const rows = items.map((a) => [a.status, a.job.company, a.job.title, a.job.source, a.job.sourceUrl, a.appliedAt?.toISOString() ?? "", a.updatedAt.toISOString(), a.notes ?? ""].map(esc).join(","));
+    const csv = [header.join(","), ...rows].join("\n");
+    reply.header("Content-Type", "text/csv; charset=utf-8");
+    reply.header("Content-Disposition", "attachment; filename=\"candidaturas-vagaos.csv\"");
+    return reply.send(csv);
+  });
+
   app.get("/", async (req) => {
     const q = z.object({
       status: z.nativeEnum(ApplicationStatus).optional(),

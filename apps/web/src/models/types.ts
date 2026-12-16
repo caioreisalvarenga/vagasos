@@ -31,6 +31,8 @@ export interface RemoteJobFilter {
   postedBefore?: string;
   sort: "recent" | "atsCompatibility";
   refresh?: boolean;
+  showHidden?: boolean;
+  favoritesOnly?: boolean;
   page?: number;
   pageSize?: number;
 }
@@ -59,6 +61,17 @@ export interface Job {
   atsScore?: number | null;
   atsCvLang?: "pt" | "en" | null;
   analysisScore?: number | null;
+  isFavorite?: boolean;
+  isHidden?: boolean;
+}
+
+export interface ApplicationEvent {
+  id: string;
+  fromStatus?: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  actor: "USER" | "SYSTEM" | "WORKER";
+  reason?: string | null;
+  createdAt: string;
 }
 
 export interface Application {
@@ -72,4 +85,5 @@ export interface Application {
   nextStepAt?: string | null;
   job: Job;
   resume?: { id: string; fileName: string } | null;
+  events?: ApplicationEvent[];
 }

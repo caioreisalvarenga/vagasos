@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "./controllers/useAuth";
 import { generatePixPayload } from "./models/pix";
 import { ThemeToggle } from "./views/components/ThemeToggle";
+import { ToastProvider } from "./views/components/Toasts";
 import { LoginPage } from "./views/pages/LoginPage";
 import { RegisterPage } from "./views/pages/RegisterPage";
 import { ForgotPasswordPage } from "./views/pages/ForgotPasswordPage";
@@ -14,6 +15,7 @@ import { RemoteJobsPage } from "./views/pages/RemoteJobsPage";
 import { ApplicationsPage } from "./views/pages/ApplicationsPage";
 import { ConfigsPage } from "./views/pages/ConfigsPage";
 import { CvPage } from "./views/pages/CvPage";
+import { StatusPage } from "./views/pages/StatusPage";
 
 const qc = new QueryClient();
 
@@ -84,7 +86,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   const navItems = [
     { to: "/", label: "Vagas", emoji: "🌎" },
     { to: "/applications", label: "Candidaturas", emoji: "📋" },
-    { to: "/cv", label: "Currículos", emoji: "📄" }
+    { to: "/cv", label: "Currículos", emoji: "📄" },
+    { to: "/status", label: "Status", emoji: "📊" }
   ];
 
   const isActive = (to: string) => (to === "/" ? location.pathname === "/" : location.pathname.startsWith(to));
@@ -349,6 +352,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <QueryClientProvider client={qc}>
+      <ToastProvider>
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
@@ -363,6 +367,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }

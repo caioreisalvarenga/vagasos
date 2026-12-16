@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useApplications } from "../../controllers/useApplications";
+import { downloadFile } from "../../models/api";
 
 type StatusFilter = "all" | "applied" | "pending";
 
@@ -26,6 +27,8 @@ export function ApplicationsPage() {
   const { data, isLoading, error, refetch, updateStatus } = useApplications();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
+  const [view, setView] = useState<"list" | "kanban">("list");
+  const [messageFor, setMessageFor] = useState<string | null>(null);
 
   const counts = useMemo(() => {
     const items = data?.items ?? [];
@@ -50,12 +53,18 @@ export function ApplicationsPage() {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">Candidaturas</h1>
           <p className="text-slate-400 text-sm mt-1">Veja as vagas que você já se candidatou</p>
         </div>
-        {data && (
-          <span className="inline-flex items-center gap-2 self-start rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-200">
-            <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
-            {counts.total} {counts.total === 1 ? "candidatura" : "candidaturas"}
-          </span>
-        )}
+        <div className="flex items-center gap-2 self-start">
+          {data && (
+            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-1.5 text-sm font-medium text-indigo-200">
+              <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
+              {counts.total} {counts.total === 1 ? "candidatura" : "candidaturas"}
+            </span>
+          )}
+          <button onClick={() => downloadFile("/api/applications/export.csv", "candidaturas-vagaos.csv")}
+            className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">Exportar CSV</button>
+          <button onClick={() => setView(view === "list" ? "kanban" : "list")}
+            className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">{view === "list" ? "Kanban" : "Lista"}</button>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center">
@@ -98,6 +107,15 @@ export function ApplicationsPage() {
         )}
       </div>
 
+      {data?.metrics && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><p className="text-xs text-slate-500">Total</p><p className="mt-1 text-2xl font-semibold text-slate-100">{data.metrics.total}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><p className="text-xs text-slate-500">Aplicadas</p><p className="mt-1 text-2xl font-semibold text-emerald-300">{data.metrics.applied}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><p className="text-xs text-slate-500">Em andamento</p><p className="mt-1 text-2xl font-semibold text-indigo-300">{Math.max(0, data.metrics.total - data.metrics.applied)}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4"><p className="text-xs text-slate-500">Taxa</p><p className="mt-1 text-2xl font-semibold text-amber-300">{data.metrics.total ? Math.round((data.metrics.applied / data.metrics.total) * 100) : 0}%</p></div>
+        </div>
+      )}
+
       {isLoading && <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-8 text-center text-slate-400">Carregando candidaturas...</div>}
 
       {error && (
@@ -112,6 +130,29 @@ export function ApplicationsPage() {
         </div>
       )}
       {updateStatus.error && <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">{updateStatus.error.message}</div>}
+
+      {view === "kanban" && (
+        <div className="grid gap-3 overflow-x-auto md:grid-cols-4">
+          {(["NEW","ANALYZED","APPLIED","INTERVIEW"] as const).map((st) => (
+            <div key={st} className="min-w-[220px] rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+              <div className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{st}</div>
+              <div className="space-y-2">
+                {items.filter((a)=> (st==="NEW" ? (a.status==="NEW"||a.status==="PDF_READY"||a.status==="QUEUED_APPLY") : a.status===st)).map((a)=> (
+                  <div key={a.id} className="rounded-lg border border-slate-800 bg-slate-950/50 p-3 text-sm">
+                    <p className="font-medium text-slate-200 line-clamp-2">{a.job.title}</p>
+                    <p className="text-xs text-slate-500 mt-1">{a.job.company}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {["NEW","ANALYZED","APPLIED","INTERVIEW","OFFER","REJECTED"].map((ns)=> (
+                        <button key={ns} onClick={()=>updateStatus.mutate({id:a.id,status:ns as any})} className="rounded border border-slate-700 px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-slate-800">{ns}</button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {items.map((app) => {
@@ -146,8 +187,34 @@ export function ApplicationsPage() {
               </div>
 
               {app.notes && <p className="mt-2 text-sm text-slate-400 line-clamp-2">{app.notes}</p>}
+              {messageFor===app.id && (
+                <div className="mt-3 rounded-lg border border-indigo-500/20 bg-indigo-500/5 p-3">
+                  <p className="text-[11px] uppercase tracking-wide text-slate-500 mb-2">Template (copiar/editar)</p>
+                  <textarea readOnly className="w-full rounded-md border border-slate-700 bg-slate-950/60 p-2 text-xs text-slate-200" rows={5}
+                    value={`Olá, equipe ${app.job.company}.
+
+Tenho interesse na vaga ${app.job.title} (${app.sourcePortal}). Tenho experiência alinhada aos requisitos da posição e posso contribuir rapidamente em formato remoto.
+
+Fico à disposição para uma conversa.
+Obrigado.`} />
+                </div>
+              )}
+              {app.events && app.events.length > 0 && (
+                <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/40 p-3">
+                  <p className="mb-2 text-[11px] uppercase tracking-wide text-slate-500">Timeline</p>
+                  <div className="space-y-1.5">
+                    {app.events.slice(0, 3).map((ev) => (
+                      <div key={ev.id} className="flex items-center justify-between gap-2 text-xs text-slate-400">
+                        <span>{ev.fromStatus ? `${ev.fromStatus} → ` : ""}{ev.toStatus}{ev.reason ? ` · ${ev.reason}` : ""}</span>
+                        <span className="shrink-0 text-slate-500">{new Date(ev.createdAt).toLocaleDateString("pt-BR")}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                <div className="flex gap-2">
                 <a
                   href={app.job.sourceUrl}
                   target="_blank"
@@ -160,6 +227,8 @@ export function ApplicationsPage() {
                     <path d="M7 7h10v10" />
                   </svg>
                 </a>
+                <button onClick={() => setMessageFor(messageFor===app.id?null:app.id)} className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">Mensagem</button>
+                </div>
                 {applied ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">

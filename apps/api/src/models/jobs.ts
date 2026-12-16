@@ -14,6 +14,8 @@ export const remoteJobFilterSchema = z.object({
   query: z.string().min(1).max(200).optional(),
   source: z.string().min(1).max(50).optional(),
   refresh: z.coerce.boolean().default(false),
+  showHidden: z.coerce.boolean().default(false),
+  favoritesOnly: z.coerce.boolean().default(false),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(50).default(20)
 }).refine((v) => !(v.minSalary !== undefined && v.maxSalary !== undefined) || v.minSalary <= v.maxSalary, {

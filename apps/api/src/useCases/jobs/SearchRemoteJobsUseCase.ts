@@ -111,14 +111,16 @@ export class SearchRemoteJobsUseCase {
     if (!filter.includeUndisclosedSalary) andClauses.push({ salaryDisclosed: true });
     if (andClauses.length) where.AND = andClauses;
 
-    const [allItems, profile] = await Promise.all([
+    const [allItems, profile, prefs] = await Promise.all([
       prisma.job.findMany({
         where,
         orderBy: { postedAt: "desc" },
         take: 500
       }),
-      prisma.candidateProfile.findUnique({ where: { userId } })
+      prisma.candidateProfile.findUnique({ where: { userId } }),
+      prisma.userJobPreference.findMany({ where: { userId } })
     ]);
+    const prefMap = new Map(prefs.map((p) => [p.jobId, p]));
 
     const priorityScore = (job: { title: string; description: string }) => {
       const text = `${job.title} ${job.description}`.toLowerCase();
@@ -155,7 +157,18 @@ export class SearchRemoteJobsUseCase {
       return { atsScore: score, atsCvLang: chosen };
     };
 
-    const enriched = allItems.map((job) => ({ ...job, ...computeAts(job) }));
+    const enriched = allItems
+      .map((job) => {
+        const pref = prefMap.get(job.id);
+        return {
+          ...job,
+          ...computeAts(job),
+          isFavorite: pref?.favorite ?? false,
+          isHidden: pref?.hidden ?? false
+        };
+      })
+      .filter((job) => (filter.showHidden ? true : !job.isHidden))
+      .filter((job) => (filter.favoritesOnly ? job.isFavorite : true));
 
     // 4) Anexa a nota da última análise ATS já gerada para cada vaga.
     const jobIds = enriched.map((job) => job.id);
