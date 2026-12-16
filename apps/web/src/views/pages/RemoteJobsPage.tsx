@@ -113,6 +113,7 @@ export function RemoteJobsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileDetail, setMobileDetail] = useState(false);
   const [showAlertsModal, setShowAlertsModal] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [profiles, setProfiles] = useState<Array<{name:string; filter: RemoteJobFilter}>>(() => { try { return JSON.parse(localStorage.getItem("vagaos.searchProfiles")||"[]"); } catch { return []; } });
   const [newProfile, setNewProfile] = useState("");
   const saveProfiles = (next:Array<{name:string; filter: RemoteJobFilter}>) => { setProfiles(next); localStorage.setItem("vagaos.searchProfiles", JSON.stringify(next)); };
@@ -329,8 +330,10 @@ export function RemoteJobsPage() {
             className={`rounded-full border px-3 py-1 text-xs ${filter.showHidden ? "border-slate-500 bg-slate-700/40 text-slate-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
             {filter.showHidden ? "Mostrando ocultas" : "Mostrar ocultas"}
           </button>
-          {filter.query && <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">Busca: {filter.query}</span>}
-          {filter.source && <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">Fonte: {sourceLabel(filter.source)}</span>}
+          {filter.query && <button type="button" onClick={() => updateFilter({ query: undefined })} className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700">Busca: {filter.query} ×</button>}
+          {filter.source && <button type="button" onClick={() => updateFilter({ source: undefined })} className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700">Fonte: {sourceLabel(filter.source)} ×</button>}
+          {filter.minSalary && <button type="button" onClick={() => updateFilter({ minSalary: undefined })} className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700">Min: {filter.minSalary} ×</button>}
+          {filter.maxSalary && <button type="button" onClick={() => updateFilter({ maxSalary: undefined })} className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300 hover:bg-slate-700">Max: {filter.maxSalary} ×</button>}
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-12">
@@ -389,6 +392,13 @@ export function RemoteJobsPage() {
             </select>
           </label>
 
+          <div className="sm:col-span-2 lg:col-span-12">
+            <button type="button" onClick={() => setShowAdvancedFilters((v) => !v)} className="text-xs font-medium text-slate-400 hover:text-indigo-300">
+              {showAdvancedFilters ? "Ocultar filtros avançados" : "Mais filtros (salário/moeda)"}
+            </button>
+          </div>
+
+          {showAdvancedFilters && <>
           <label className="space-y-1.5 lg:col-span-4">
             <span className={labelCls}>Salário mínimo</span>
             <input
@@ -446,6 +456,7 @@ export function RemoteJobsPage() {
               <option value="YEARLY">Anual</option>
             </select>
           </label>
+          </>}
         </div>
       </section>
 
@@ -544,11 +555,13 @@ export function RemoteJobsPage() {
           )}
 
           {!isLoading && items.length === 0 && (
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-10 text-center">
-              <p className="font-medium text-slate-300">Nenhuma vaga encontrada</p>
-              <p className="mt-1 text-sm text-slate-500">
-                Tente ampliar os filtros ou remover restrições de data/salário.
-              </p>
+            <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/40 p-10 text-center">
+              <p className="font-medium text-slate-200">Nenhuma vaga encontrada</p>
+              <p className="mt-1 text-sm text-slate-500">Tente ampliar os filtros, limpar busca ou atualizar as vagas.</p>
+              <div className="mt-4 flex justify-center gap-2">
+                <button onClick={() => setFilter(defaultFilter)} className="btn-secondary">Limpar filtros</button>
+                <button onClick={() => setFilter((f) => ({ ...f, refresh: true, page: 1 }))} className="btn-primary">Atualizar vagas</button>
+              </div>
             </div>
           )}
 
@@ -725,8 +738,9 @@ export function RemoteJobsPage() {
               </div>
             </article>
           ) : (
-            <div className="flex min-h-[280px] items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/20 p-10 text-center text-sm text-slate-500">
-              Selecione uma vaga para ver os detalhes.
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-700 bg-slate-900/20 p-10 text-center">
+              <p className="font-medium text-slate-200">Selecione uma vaga</p>
+              <p className="mt-1 text-sm text-slate-500">Escolha uma vaga na lista para ver detalhes, salvar alerta e analisar ATS.</p>
             </div>
           )}
         </div>

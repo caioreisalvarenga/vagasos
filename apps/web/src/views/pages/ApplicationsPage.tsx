@@ -88,15 +88,14 @@ export function ApplicationsPage() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <select
-          className="h-9 w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 sm:w-48"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-        >
+        <div className="flex flex-wrap gap-2">
           {FILTERS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
+            <button key={option.value} type="button" onClick={() => setStatusFilter(option.value)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition ${statusFilter === option.value ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-200" : "border-slate-700 text-slate-400 hover:text-slate-200"}`}>
+              {option.label}
+            </button>
           ))}
-        </select>
+        </div>
         {(query || statusFilter !== "all") && (
           <button
             onClick={() => { setQuery(""); setStatusFilter("all"); }}
