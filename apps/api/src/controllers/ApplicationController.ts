@@ -12,7 +12,9 @@ export async function applicationController(app: FastifyInstance) {
     const q = z.object({
       status: z.nativeEnum(ApplicationStatus).optional(),
       from: z.string().datetime().optional(),
-      to: z.string().datetime().optional()
+      to: z.string().datetime().optional(),
+      page: z.coerce.number().int().min(1).default(1),
+      pageSize: z.coerce.number().int().min(1).max(100).default(50)
     }).parse(req.query);
 
     const where = {
@@ -23,7 +25,8 @@ export async function applicationController(app: FastifyInstance) {
         : {})
     };
 
-    const [items, total, byStatus] = await Promise.all([
+    const skip = (q.page - 1) * q.pageSize;
+    const [items, filteredTotal, total, byStatus] = await Promise.all([
       prisma.application.findMany({
         where,
         include: {
@@ -31,8 +34,11 @@ export async function applicationController(app: FastifyInstance) {
           resume: true,
           events: { orderBy: { createdAt: "desc" }, take: 10 }
         },
-        orderBy: { updatedAt: "desc" }
+        orderBy: { updatedAt: "desc" },
+        skip,
+        take: q.pageSize
       }),
+      prisma.application.count({ where }),
       prisma.application.count({ where: { userId: req.user.id } }),
       prisma.application.groupBy({
         by: ["status"],
@@ -42,7 +48,7 @@ export async function applicationController(app: FastifyInstance) {
     ]);
 
     const applied = byStatus.find((s) => s.status === "APPLIED")?._count._all ?? 0;
-    return { items, metrics: { total, applied, byStatus } };
+    return { items, total: filteredTotal, page: q.page, pageSize: q.pageSize, metrics: { total, applied, byStatus } };
   });
 
   app.patch("/:id/status", async (req) => {

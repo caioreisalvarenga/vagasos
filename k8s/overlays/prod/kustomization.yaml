@@ -11,6 +11,8 @@ resources:
   - ../../base/services.yaml
   - ../../base/hpa.yaml
   - ../../base/ingress.yaml
+  - ../../base/network-policy.yaml
+  - ../../base/pdb.yaml
 images:
   - name: ghcr.io/OWNER/vagaos-api
     newTag: latest

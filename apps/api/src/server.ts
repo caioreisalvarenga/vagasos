@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
@@ -20,9 +21,11 @@ import { profileController } from "./controllers/ProfileController.js";
 
 const app = Fastify({
   logger: {
-    level: env.NODE_ENV === "development" ? "info" : "warn",
-    redact: ["req.headers.authorization", "req.headers.cookie", "body.password", "body.newPassword", "body.token"]
-  }
+    level: env.NODE_ENV === "development" ? "info" : "info",
+    redact: ["req.headers.authorization", "req.headers.cookie", "body.password", "body.newPassword", "body.token", "body.currentPassword"]
+  },
+  requestIdHeader: "x-request-id",
+  genReqId: () => crypto.randomUUID()
 });
 
 await app.register(cors, { origin: env.WEB_ORIGIN, credentials: true });
@@ -36,6 +39,12 @@ const authService = new AuthService();
 const resetService = new PasswordResetService(mail, authService);
 
 app.get("/healthz", async () => ({ ok: true }));
+app.get("/metrics", async () => ({
+  ok: true,
+  uptimeSec: Math.floor(process.uptime()),
+  memoryMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+  timestamp: new Date().toISOString()
+}));
 app.get("/readyz", async (_req, reply) => {
   try {
     await prisma.$queryRaw`SELECT 1`;

@@ -30,6 +30,7 @@ export interface RemoteJobFilter {
   postedAfter?: string;
   postedBefore?: string;
   sort: "recent" | "atsCompatibility";
+  refresh?: boolean;
   page?: number;
   pageSize?: number;
 }

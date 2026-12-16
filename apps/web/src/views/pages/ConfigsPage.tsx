@@ -65,7 +65,7 @@ export function ConfigsPage() {
           <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="text-sm text-slate-200">Senha</div>
-              <div className="text-xs text-slate-500">Altere sua senha sem precisar informar a antiga.</div>
+              <div className="text-xs text-slate-500">Altere sua senha informando a senha atual.</div>
             </div>
             <Link
               to="/change-password"

@@ -1,54 +1,78 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "../../infrastructure/db.js";
 import { env } from "../../infrastructure/env.js";
 import type { RemoteJobFilter } from "../../models/jobs.js";
+import { detectCvLang, normalizeTokens, scoreCvAgainstJob } from "../ats/atsScoring.js";
+
+type WorkerJob = {
+  workMode?: string;
+  externalId?: string | null;
+  source: string;
+  sourceUrl: string;
+  company: string;
+  title: string;
+  description: string;
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  salaryCurrency?: "BRL" | "USD" | "EUR" | null;
+  salaryPeriodicity?: "MONTHLY" | "HOURLY" | "YEARLY" | null;
+  salaryDisclosed?: boolean;
+  postedAt?: string | null;
+};
 
 export class SearchRemoteJobsUseCase {
   async execute(userId: string, filter: RemoteJobFilter) {
     // 1) Best-effort scrape: if worker fails, still return persisted jobs.
-    try {
+    if (filter.refresh) try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20_000);
       const workerRes = await fetch(`${env.WORKER_BASE_URL}/scrape-remote`, {
         method: "POST",
         headers: {
           "content-type": "application/json",
           "x-internal-token": env.WORKER_INTERNAL_TOKEN
         },
-        body: JSON.stringify({ query: filter.query ?? "desenvolvedor remoto", ...filter })
-      });
+        body: JSON.stringify({ query: filter.query ?? "desenvolvedor remoto", ...filter }),
+        signal: controller.signal
+      }).finally(() => clearTimeout(timeout));
       if (workerRes.ok) {
-        const { jobs } = (await workerRes.json()) as { jobs: any[] };
+        const { jobs } = (await workerRes.json()) as { jobs: WorkerJob[] };
         // 2) Defense in depth: persist only REMOTE jobs for this user.
-        for (const j of jobs ?? []) {
-          if (j.workMode !== "REMOTE") continue;
-          await prisma.job.upsert({
-            where: { userId_source_sourceUrl: { userId, source: j.source, sourceUrl: j.sourceUrl } },
-            create: {
-              userId,
-              externalId: j.externalId ?? null,
-              source: j.source,
-              sourceUrl: j.sourceUrl,
-              company: j.company,
-              title: j.title,
-              description: j.description,
-              workMode: "REMOTE",
-              salaryMin: j.salaryMin ?? null,
-              salaryMax: j.salaryMax ?? null,
-              salaryCurrency: j.salaryCurrency ?? null,
-              salaryPeriodicity: j.salaryPeriodicity ?? null,
-              salaryDisclosed: Boolean(j.salaryDisclosed),
-              postedAt: j.postedAt ? new Date(j.postedAt) : null
-            },
-            update: {
-              title: j.title,
-              description: j.description,
-              company: j.company,
-              salaryMin: j.salaryMin ?? null,
-              salaryMax: j.salaryMax ?? null,
-              salaryCurrency: j.salaryCurrency ?? null,
-              salaryPeriodicity: j.salaryPeriodicity ?? null,
-              salaryDisclosed: Boolean(j.salaryDisclosed),
-              postedAt: j.postedAt ? new Date(j.postedAt) : null
-            }
-          });
+        const remoteJobs = (jobs ?? []).filter((j) => j?.workMode === "REMOTE" && j?.source && j?.sourceUrl);
+        const chunkSize = 10;
+        for (let i = 0; i < remoteJobs.length; i += chunkSize) {
+          const chunk = remoteJobs.slice(i, i + chunkSize);
+          await Promise.all(chunk.map((j) =>
+            prisma.job.upsert({
+              where: { source_sourceUrl: { source: j.source, sourceUrl: j.sourceUrl } },
+              create: {
+                externalId: j.externalId ?? null,
+                source: j.source,
+                sourceUrl: j.sourceUrl,
+                company: j.company,
+                title: j.title,
+                description: j.description,
+                workMode: "REMOTE",
+                salaryMin: j.salaryMin ?? null,
+                salaryMax: j.salaryMax ?? null,
+                salaryCurrency: j.salaryCurrency ?? null,
+                salaryPeriodicity: j.salaryPeriodicity ?? null,
+                salaryDisclosed: Boolean(j.salaryDisclosed),
+                postedAt: j.postedAt ? new Date(j.postedAt) : null
+              },
+              update: {
+                title: j.title,
+                description: j.description,
+                company: j.company,
+                salaryMin: j.salaryMin ?? null,
+                salaryMax: j.salaryMax ?? null,
+                salaryCurrency: j.salaryCurrency ?? null,
+                salaryPeriodicity: j.salaryPeriodicity ?? null,
+                salaryDisclosed: Boolean(j.salaryDisclosed),
+                postedAt: j.postedAt ? new Date(j.postedAt) : null
+              }
+            })
+          ));
         }
       }
     } catch {
@@ -62,8 +86,7 @@ export class SearchRemoteJobsUseCase {
       : filter.postedAfter ? new Date(filter.postedAfter) : undefined;
     const postedBefore = filter.postedBefore ? new Date(filter.postedBefore) : undefined;
 
-    const where: any = {
-      userId,
+    const where: Prisma.JobWhereInput = {
       workMode: "REMOTE",
       ...(filter.source ? { source: filter.source } : {}),
       ...(postedAfter || postedBefore
@@ -82,14 +105,18 @@ export class SearchRemoteJobsUseCase {
         : {})
     };
 
-    const andClauses: any[] = [];
+    const andClauses: Prisma.JobWhereInput[] = [];
     if (filter.minSalary !== undefined) andClauses.push({ salaryMax: { gte: filter.minSalary } });
     if (filter.maxSalary !== undefined) andClauses.push({ salaryMin: { lte: filter.maxSalary } });
     if (!filter.includeUndisclosedSalary) andClauses.push({ salaryDisclosed: true });
     if (andClauses.length) where.AND = andClauses;
 
     const [allItems, profile] = await Promise.all([
-      prisma.job.findMany({ where }),
+      prisma.job.findMany({
+        where,
+        orderBy: { postedAt: "desc" },
+        take: 500
+      }),
       prisma.candidateProfile.findUnique({ where: { userId } })
     ]);
 
@@ -102,9 +129,6 @@ export class SearchRemoteJobsUseCase {
       return 2;
     };
 
-    const normalizeTokens = (text: string) =>
-      text.toLowerCase().replace(/[^a-z0-9à-ÿ+#. ]/gi, " ").split(/\s+/).filter((t) => t.length >= 3);
-
     const cvPt = `${profile?.baseResume ?? ""} ${(profile?.skills ?? []).join(" ")}`.trim();
     const cvEn = `${profile?.baseResumeEn ?? ""} ${(profile?.skills ?? []).join(" ")}`.trim();
     const cvPtTokens = new Set(normalizeTokens(cvPt));
@@ -112,28 +136,12 @@ export class SearchRemoteJobsUseCase {
     const hasPt = cvPt.length >= 30;
     const hasEn = cvEn.length >= 30;
 
-    const detectLang = (text: string) => {
-      const t = text.toLowerCase();
-      const ptHits = (t.match(/\b(de|da|do|para|com|que|uma|em|nao|não|vagas|experiência|requisitos|empresa)\b/g) || []).length;
-      const enHits = (t.match(/\b(the|and|for|with|you|will|experience|requirements|team|work)\b/g) || []).length;
-      return enHits > ptHits ? "en" : "pt";
-    };
-
-    const scoreWithTokens = (job: { title: string; description: string }, cvTokens: Set<string>) => {
-      const jobTokens = normalizeTokens(`${job.title} ${job.title} ${job.description}`);
-      if (jobTokens.length === 0) return 0;
-      const jobSet = new Set(jobTokens);
-      let hits = 0;
-      for (const t of jobSet) if (cvTokens.has(t)) hits++;
-      const ratio = hits / Math.min(jobSet.size, 120);
-      return Math.max(0, Math.min(100, Math.round(ratio * 100)));
-    };
-
     const computeAts = (job: { title: string; description: string }) => {
       if (!hasPt && !hasEn) return { atsScore: null as number | null, atsCvLang: null as "pt" | "en" | null };
-      const lang = detectLang(`${job.title} ${job.description}`);
-      const ptScore = hasPt ? scoreWithTokens(job, cvPtTokens) : null;
-      const enScore = hasEn ? scoreWithTokens(job, cvEnTokens) : null;
+      const jobText = `${job.title} ${job.title} ${job.description}`;
+      const lang = detectCvLang(`${job.title} ${job.description}`);
+      const ptScore = hasPt ? scoreCvAgainstJob(jobText, cvPtTokens) : null;
+      const enScore = hasEn ? scoreCvAgainstJob(jobText, cvEnTokens) : null;
 
       let chosen: "pt" | "en" | null = null;
       let score: number | null = null;

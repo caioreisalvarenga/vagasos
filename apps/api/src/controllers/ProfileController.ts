@@ -61,7 +61,7 @@ export async function profileController(app: FastifyInstance) {
   });
 
   app.post("/upload-cv", async (req, reply) => {
-    const lang = (req.query as any)?.lang === "en" ? "en" : "pt";
+    const lang = (req.query as { lang?: string } | undefined)?.lang === "en" ? "en" : "pt";
     const file = await req.file();
     if (!file) return reply.status(400).send({ error: "Envie um arquivo PDF" });
     const name = (file.filename || "").toLowerCase();
@@ -81,6 +81,9 @@ export async function profileController(app: FastifyInstance) {
 
     if (text.length < 30) {
       return reply.status(400).send({ error: "PDF sem texto legível suficiente. Verifique se não é imagem escaneada." });
+    }
+    if (text.length > 50000) {
+      text = text.slice(0, 50000);
     }
 
     try {
@@ -124,7 +127,7 @@ export async function profileController(app: FastifyInstance) {
   });
 
   app.get("/upload-cv/:lang/view", async (req, reply) => {
-    const lang = (req.params as any)?.lang === "en" ? "en" : "pt";
+    const lang = (req.params as { lang?: string })?.lang === "en" ? "en" : "pt";
     const filePath = cvFilePath(req.user.id, lang);
     if (!fs.existsSync(filePath)) {
       return reply.status(404).send({ error: "Arquivo não encontrado. Envie o PDF novamente." });
@@ -154,7 +157,6 @@ export async function profileController(app: FastifyInstance) {
       prisma.application.deleteMany({ where: { userId } }),
       prisma.generatedResume.deleteMany({ where: { userId } }),
       prisma.atsAnalysis.deleteMany({ where: { userId } }),
-      prisma.job.deleteMany({ where: { userId } }),
       prisma.answerRule.deleteMany({ where: { userId } }),
       prisma.candidateProfile.updateMany({
         where: { userId },

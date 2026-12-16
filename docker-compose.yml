@@ -25,7 +25,6 @@ services:
       PORT: 3001
       DATABASE_URL: postgresql://vagaos:vagaos@db:5432/vagaos?schema=public
       JWT_ACCESS_SECRET: change-me-access-secret-32-chars-minimum
-      JWT_REFRESH_SECRET: change-me-refresh-secret-32-chars-minimum
       ACCESS_TTL: 15m
       REFRESH_TTL_DAYS: 7
       COOKIE_SECURE: "false"

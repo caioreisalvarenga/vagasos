@@ -28,7 +28,13 @@ export class AuthService {
     return user;
   }
 
-  async changePassword(userId: string, newPassword: string) {
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new AuthError(404, "Usuário não encontrado");
+    const ok = await argon2.verify(user.passwordHash, currentPassword);
+    if (!ok) throw new AuthError(401, "Senha atual inválida");
+    if (currentPassword === newPassword) throw new AuthError(400, "A nova senha deve ser diferente da atual");
+
     const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id });
     await prisma.$transaction([
       prisma.user.update({ where: { id: userId }, data: { passwordHash } }),

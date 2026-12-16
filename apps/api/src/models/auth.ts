@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-// Senha não é obrigatoriamente forte, mas é bom ter. Mínimo 6 caracteres.
+// Política mínima: reduz risco de senhas triviais sem bloquear uso normal.
 export const passwordPolicy = z
   .string()
-  .min(6, "Senha deve ter no mínimo 6 caracteres")
+  .min(8, "Senha deve ter no mínimo 8 caracteres")
   .max(128, "Senha muito longa")
-  .regex(/^\S+$/, "Senha não pode conter espaços");
+  .regex(/^\S+$/, "Senha não pode conter espaços")
+  .regex(/[A-Za-z]/, "Senha deve conter ao menos uma letra")
+  .regex(/\d/, "Senha deve conter ao menos um número");
 
 export const registerSchema = z.object({
   email: z.string().email().transform((v) => v.toLowerCase().trim()),

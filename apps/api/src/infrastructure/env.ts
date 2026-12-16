@@ -6,7 +6,8 @@ const schema = z.object({
   PORT: z.coerce.number().default(3001),
   DATABASE_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
-  JWT_REFRESH_SECRET: z.string().min(32),
+  // Mantido opcional por compatibilidade com ambientes antigos; refresh atual usa token opaco no banco.
+  JWT_REFRESH_SECRET: z.string().min(32).optional(),
   ACCESS_TTL: z.string().default("15m"),
   REFRESH_TTL_DAYS: z.coerce.number().default(7),
   COOKIE_SECURE: z.coerce.boolean().default(false),

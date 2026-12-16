@@ -18,11 +18,12 @@ Plataforma multiusuário para busca **exclusiva de vagas remotas** no Brasil, an
 - Prioridade padrão de listagem: **PHP** primeiro, depois **ReactJS**, depois demais vagas (com recência dentro do grupo).
 
 ### Autenticação e conta
-- Cadastro com **e-mail + senha** (senha forte recomendada, mínimo 6 caracteres).
+- Cadastro com **e-mail + senha** (mínimo 8 caracteres, com ao menos 1 letra e 1 número).
 - Login/logout/refresh com JWT access token + refresh token rotativo em cookie `HttpOnly`, `SameSite=Strict`, `Secure` configurável.
-- Recuperação de senha por e-mail: resposta genérica (anti-enumeração), token aleatório, hash SHA-256 persistido, expiração 30 min, uso único.
+- Recuperação de senha por e-mail: resposta genérica (anti-enumeração), token aleatório, hash SHA-256 persistido, expiração 30 min, uso único, cooldown anti-spam e invalidação de tokens anteriores.
 - Redefinição de senha invalida tokens de reset e revoga sessões/refresh tokens.
-- Usuário logado pode alterar senha sem informar senha antiga (`/change-password`).
+- Usuário logado altera senha informando a senha atual (`/change-password`), com revogação das sessões.
+- Rate limit reforçado em rotas sensíveis de autenticação (login/registro/reset/refresh).
 
 ### CV e ATS
 - Menu **CV** para salvar até **2 currículos**: **Português** e **Inglês**.
@@ -68,10 +69,11 @@ Acessos:
 - Worker: http://localhost:8000/healthz
 - Postgres: localhost:5432
 
-> Na primeira execução, se não houver migrations, sincronize o schema:
+> Na primeira execução, aplique as migrations:
 > ```bash
-> docker compose exec api npx prisma db push --skip-generate
+> docker compose exec api npx prisma migrate deploy
 > ```
+> (fallback de desenvolvimento: `npx prisma db push --skip-generate`)
 
 ## Variáveis importantes
 
@@ -102,7 +104,7 @@ Acessos:
 - `POST /api/profile/upload-cv?lang=pt|en` - upload de PDF do CV
 
 ### Vagas remotas
-- `GET /api/jobs/remote` - filtros: `workMode=REMOTE`, `query`, `source`, salário, moeda, periodicidade, `includeUndisclosedSalary`, datas, `sort`.
+- `GET /api/jobs/remote` - filtros: `workMode=REMOTE`, `query`, `source`, salário, moeda, periodicidade, `includeUndisclosedSalary`, datas, `sort`, `refresh` (default `false`; use `true` para atualizar/scrapar).
 - Resposta inclui `atsScore` e `atsCvLang` quando o usuário tem CV salvo.
 
 ### ATS/PDF

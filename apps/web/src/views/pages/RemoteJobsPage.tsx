@@ -11,6 +11,7 @@ const initialFilter: RemoteJobFilter = {
   workMode: "REMOTE",
   includeUndisclosedSalary: true,
   sort: "recent",
+  refresh: true,
   page: 1,
   pageSize: 10
 };
@@ -137,7 +138,7 @@ export function RemoteJobsPage() {
   }, [items, selectedId]);
 
   const updateFilter = (patch: Partial<RemoteJobFilter>) => {
-    setFilter((f) => ({ ...f, page: 1, ...patch }));
+    setFilter((f) => ({ ...f, page: 1, refresh: true, ...patch }));
     setMobileDetail(false);
   };
 
@@ -149,7 +150,7 @@ export function RemoteJobsPage() {
   const goToPage = (page: number) => {
     const next = Math.min(Math.max(1, page), totalPages);
     if (next === currentPage || isLoading) return;
-    setFilter((f) => ({ ...f, page: next }));
+    setFilter((f) => ({ ...f, page: next, refresh: false }));
     setMobileDetail(false);
     listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };

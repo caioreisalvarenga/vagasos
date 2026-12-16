@@ -13,13 +13,28 @@ export class PasswordResetService {
     // Generic response always to avoid user enumeration.
     if (!user) return;
 
+    // Cooldown anti-spam: não reenviar se um token foi gerado recentemente.
+    const recent = await prisma.passwordResetToken.findFirst({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 2 * 60 * 1000) } },
+      orderBy: { createdAt: "desc" },
+      select: { id: true }
+    });
+    if (recent) return;
+
     const rawToken = crypto.randomBytes(32).toString("hex");
     const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
 
-    await prisma.passwordResetToken.create({
-      data: { userId: user.id, tokenHash, expiresAt }
-    });
+    await prisma.$transaction([
+      // Invalida tokens anteriores não usados para reduzir superfície de ataque.
+      prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() }
+      }),
+      prisma.passwordResetToken.create({
+        data: { userId: user.id, tokenHash, expiresAt }
+      })
+    ]);
 
     const link = `${env.APP_URL}/reset-password?token=${rawToken}`;
     await this.mail.send({

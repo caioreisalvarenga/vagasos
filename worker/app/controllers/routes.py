@@ -54,3 +54,11 @@ async def ats_pdf(req: AtsPdfRequest, x_internal_token: str | None = Header(defa
         company=req.job.get("company", "Empresa"),
     )
     return {**result.model_dump(), "filePath": file_path, "fileName": file_name, "model": ats.model}
+
+
+@router.post("/apply")
+async def apply_job(x_internal_token: str | None = Header(default=None)):
+    _check_internal(x_internal_token)
+    # Serviço de automação existe (browser_application_service.py), mas o fluxo assistido
+    # ainda não está exposto como produto. Endpoint explícito para evitar feature órfã silenciosa.
+    raise HTTPException(status_code=501, detail="Automação assistida de candidatura ainda não habilitada")

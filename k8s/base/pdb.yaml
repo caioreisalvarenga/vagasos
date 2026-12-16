@@ -1,0 +1,21 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vagaos-api-pdb
+  namespace: vagaos
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vagaos-api
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: vagaos-web-pdb
+  namespace: vagaos
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: vagaos-web

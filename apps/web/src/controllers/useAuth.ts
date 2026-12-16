@@ -50,8 +50,8 @@ export function useAuth() {
   });
 
   const changePassword = useMutation({
-    mutationFn: (newPassword: string) =>
-      api<{ message: string }>("/api/auth/change-password", { method: "POST", body: JSON.stringify({ newPassword }) }),
+    mutationFn: (input: { currentPassword: string; newPassword: string }) =>
+      api<{ message: string }>("/api/auth/change-password", { method: "POST", body: JSON.stringify(input) }),
     onSuccess: () => {
       setAccessToken(null);
       qc.setQueryData(["me"], null);

@@ -5,6 +5,7 @@ import { useAuth } from "../../controllers/useAuth";
 export function ChangePasswordPage() {
   const { changePassword } = useAuth();
   const nav = useNavigate();
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
@@ -14,7 +15,7 @@ export function ChangePasswordPage() {
       <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-glow backdrop-blur sm:p-8">
         <h1 className="text-center text-2xl font-semibold text-slate-100">Alterar senha</h1>
         <p className="mt-2 text-center text-sm text-slate-400">
-          Defina uma nova senha para sua conta. Após salvar, você será desconectado e precisará entrar novamente.
+          Confirme sua senha atual e defina uma nova senha. Após salvar, você será desconectado e precisará entrar novamente.
         </p>
         <form
           className="mt-6 space-y-4"
@@ -26,13 +27,25 @@ export function ChangePasswordPage() {
               return;
             }
             try {
-              await changePassword.mutateAsync(newPassword);
+              await changePassword.mutateAsync({ currentPassword, newPassword });
               nav("/login");
             } catch {
               // erro já exibido via changePassword.error
             }
           }}
         >
+          <div>
+            <label className="mb-1 block text-sm font-medium text-slate-300">Senha atual</label>
+            <input
+              className="w-full rounded-lg border border-slate-700 bg-slate-950/60 px-3 py-2.5 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+              type="password"
+              placeholder="Sua senha atual"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+              autoComplete="current-password"
+            />
+          </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-300">Nova senha</label>
             <input
@@ -42,10 +55,10 @@ export function ChangePasswordPage() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
             />
-            <p className="mt-1 text-xs text-slate-500">Mínimo de 6 caracteres.</p>
+            <p className="mt-1 text-xs text-slate-500">Mínimo de 8 caracteres, com ao menos 1 letra e 1 número.</p>
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-300">Confirmar nova senha</label>
@@ -56,7 +69,7 @@ export function ChangePasswordPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
               autoComplete="new-password"
             />
           </div>

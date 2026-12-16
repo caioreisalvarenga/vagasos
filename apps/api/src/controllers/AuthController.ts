@@ -23,13 +23,16 @@ export async function authController(
     });
   };
 
-  app.post("/register", async (req, reply) => {
+  const strictAuthLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } } as const;
+  const veryStrictLimit = { config: { rateLimit: { max: 5, timeWindow: "15 minutes" } } } as const;
+
+  app.post("/register", strictAuthLimit, async (req, reply) => {
     const input = registerSchema.parse(req.body);
     const user = await auth.register(input);
     return reply.status(201).send({ user });
   });
 
-  app.post("/login", async (req, reply) => {
+  app.post("/login", strictAuthLimit, async (req, reply) => {
     const input = loginSchema.parse(req.body);
     const user = await auth.validateLogin(input);
     const accessToken = app.jwt.sign({ sub: user.id, email: user.email });
@@ -38,7 +41,7 @@ export async function authController(
     return reply.send({ user, accessToken });
   });
 
-  app.post("/refresh", async (req, reply) => {
+  app.post("/refresh", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (req, reply) => {
     const raw = req.cookies.refreshToken;
     if (!raw) return reply.status(401).send({ error: "Sessão inválida" });
     const rotated = await auth.rotateRefreshToken(raw);
@@ -54,21 +57,24 @@ export async function authController(
     return reply.status(204).send();
   });
 
-  app.post("/forgot-password", async (req, reply) => {
+  app.post("/forgot-password", veryStrictLimit, async (req, reply) => {
     const { email } = forgotPasswordSchema.parse(req.body);
     await reset.forgotPassword(email);
     return reply.send({ message: "Se o e-mail existir, enviaremos instruções de redefinição." });
   });
 
-  app.post("/reset-password", async (req, reply) => {
+  app.post("/reset-password", strictAuthLimit, async (req, reply) => {
     const { token, newPassword } = resetPasswordSchema.parse(req.body);
     await reset.resetPassword(token, newPassword);
     return reply.send({ message: "Senha redefinida com sucesso." });
   });
 
   app.post("/change-password", { preHandler: authenticate }, async (req, reply) => {
-    const { newPassword } = z.object({ newPassword: passwordPolicy }).parse(req.body);
-    await auth.changePassword(req.user.id, newPassword);
+    const { currentPassword, newPassword } = z.object({
+      currentPassword: z.string().min(1),
+      newPassword: passwordPolicy
+    }).parse(req.body);
+    await auth.changePassword(req.user.id, currentPassword, newPassword);
     reply.clearCookie("refreshToken", { path: "/api/auth/refresh", domain: env.COOKIE_DOMAIN });
     return reply.send({ message: "Senha alterada com sucesso. Faça login novamente." });
   });

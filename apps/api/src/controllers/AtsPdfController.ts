@@ -29,8 +29,9 @@ export async function atsPdfController(
     }
     if (!fs.existsSync(resolved)) return reply.status(404).send({ error: "Arquivo indisponível" });
 
+    const safeName = (resume.fileName || "resume-ats.pdf").replace(/["\r\n\\]/g, "").slice(0, 120) || "resume-ats.pdf";
     reply.header("Content-Type", "application/pdf");
-    reply.header("Content-Disposition", `attachment; filename="${resume.fileName}"`);
+    reply.header("Content-Disposition", `attachment; filename="${safeName}"; filename*=UTF-8''${encodeURIComponent(safeName)}`);
     return reply.send(fs.createReadStream(resolved));
   });
 }

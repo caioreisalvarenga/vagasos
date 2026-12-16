@@ -54,7 +54,6 @@ model User {
   profile        CandidateProfile?
   refreshTokens  RefreshToken[]
   resetTokens    PasswordResetToken[]
-  jobs           Job[]
   analyses       AtsAnalysis[]
   resumes        GeneratedResume[]
   applications   Application[]
@@ -103,7 +102,6 @@ model PasswordResetToken {
 
 model Job {
   id                 String            @id @default(cuid())
-  userId             String
   externalId         String?
   source             String
   sourceUrl          String
@@ -120,14 +118,13 @@ model Job {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
 
-  user               User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   analyses           AtsAnalysis[]
   resumes            GeneratedResume[]
   applications       Application[]
 
-  @@unique([userId, source, sourceUrl])
-  @@index([userId, workMode, postedAt])
-  @@index([userId, salaryMin, salaryMax])
+  @@unique([source, sourceUrl])
+  @@index([workMode, postedAt])
+  @@index([salaryMin, salaryMax])
 }
 
 model AtsAnalysis {
