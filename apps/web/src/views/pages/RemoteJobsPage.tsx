@@ -152,7 +152,7 @@ export function RemoteJobsPage() {
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const pageSize = filter.pageSize ?? initialFilter.pageSize!;
+  const pageSize = filter.pageSize ?? defaultFilter.pageSize!;
   const currentPage = data?.page ?? filter.page ?? 1;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const selected = items.find((job) => job.id === selectedId) ?? items[0] ?? null;
