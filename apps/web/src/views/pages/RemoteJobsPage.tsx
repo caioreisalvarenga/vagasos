@@ -255,25 +255,25 @@ export function RemoteJobsPage() {
 
   return (
     <div className="px-4 sm:px-6 py-6 sm:py-8 space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-r from-indigo-500/10 via-slate-900/60 to-emerald-500/10 p-5 sm:p-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">
-            Encontre sua próxima vaga
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">Busca inteligente</p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-slate-100">
+            Encontre sua próxima vaga remota
           </h1>
-          <p className="text-slate-400 text-sm mt-1">
-            Salve seu currículo no menu <span className="text-indigo-300 font-medium">Currículos</span> pra
-            poder se candidatar às vagas. Sem currículo cadastrado, não é possível se candidatar a nenhuma
-            vaga.
+          <p className="text-slate-400 text-sm mt-2 max-w-2xl">
+            Salve seu currículo em <span className="text-indigo-300 font-medium">Currículos</span> para comparar vagas, gerar ATS e candidatar-se com mais rapidez.
           </p>
         </div>
         {data && (
-          <span className="shrink-0 rounded-full border border-slate-700 bg-slate-900/60 px-3 py-1 text-xs text-slate-300">
-            {total.toLocaleString("pt-BR")} {total === 1 ? "vaga" : "vagas"}
-          </span>
+          <div className="shrink-0 rounded-xl border border-slate-700 bg-slate-950/50 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wide text-slate-500">Resultados</p>
+            <p className="text-lg font-semibold text-slate-100">{total.toLocaleString("pt-BR")} <span className="text-sm font-normal text-slate-400">{total === 1 ? "vaga" : "vagas"}</span></p>
+          </div>
         )}
       </div>
 
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur p-4 sm:p-5 space-y-4">
+      <section className="rounded-2xl border border-slate-700/80 bg-slate-900/80 backdrop-blur p-4 sm:p-5 space-y-4 shadow-lg shadow-black/10">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-semibold text-slate-200">Filtros</h2>
           <div className="flex items-center gap-3">
@@ -299,9 +299,9 @@ export function RemoteJobsPage() {
             </label>
             <button
               onClick={() => setFilter((f) => ({ ...f, refresh: true, page: 1 }))}
-              className="text-xs font-medium text-indigo-300 transition-colors hover:text-indigo-200"
+              className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-200 transition-colors hover:bg-indigo-500/20"
             >
-              Atualizar vagas
+              ↻ Atualizar vagas
             </button>
             <button
               onClick={() => setShowAlertsModal(true)}
@@ -573,10 +573,10 @@ export function RemoteJobsPage() {
                   key={job.id}
                   type="button"
                   onClick={() => selectJob(job)}
-                  className={`group w-full cursor-pointer rounded-xl border p-4 text-left transition ${
+                  className={`group w-full cursor-pointer rounded-xl border p-4 text-left transition-all ${
                     active
-                      ? "border-indigo-500/50 bg-indigo-500/[0.07] shadow-[0_0_0_1px_rgb(99_102_241_/_0.15)]"
-                      : "border-slate-800 bg-slate-900/40 hover:border-slate-700 hover:bg-slate-900/70"
+                      ? "border-indigo-500/60 bg-indigo-500/10 shadow-[0_0_0_1px_rgb(99_102_241_/_0.2),0_10px_30px_-20px_rgba(99,102,241,0.6)]"
+                      : "border-slate-800 bg-slate-900/50 hover:-translate-y-0.5 hover:border-indigo-500/30 hover:bg-slate-900/80 hover:shadow-lg hover:shadow-black/20"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
