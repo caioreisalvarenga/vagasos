@@ -65,6 +65,33 @@ export interface Job {
   isHidden?: boolean;
 }
 
+export const JOB_SOURCE_OPTIONS = [
+  { value: "indeed", label: "Indeed" },
+  { value: "linkedin", label: "LinkedIn" },
+  { value: "glassdoor", label: "Glassdoor" },
+  { value: "google", label: "Google Jobs" },
+  { value: "zip_recruiter", label: "ZipRecruiter" },
+  { value: "gupy", label: "Gupy" },
+  { value: "programathor", label: "Programathor" },
+  { value: "remotar", label: "Remotar" },
+  { value: "remotive", label: "Remotive" },
+  { value: "remoteok", label: "RemoteOK" },
+  { value: "himalayas", label: "Himalayas" },
+  { value: "jobicy", label: "Jobicy" },
+  { value: "working_nomads", label: "Working Nomads" },
+  { value: "weworkremotely", label: "We Work Remotely" },
+  { value: "greenhouse", label: "Greenhouse (boards)" },
+  { value: "lever", label: "Lever (boards)" },
+  { value: "ashby", label: "Ashby (boards)" },
+  { value: "workable", label: "Workable (boards)" },
+  { value: "smartrecruiters", label: "SmartRecruiters (boards)" },
+  { value: "personio", label: "Personio (boards)" },
+  { value: "breezyhr", label: "BreezyHR (boards)" },
+  { value: "adzuna", label: "Adzuna" },
+  { value: "jooble", label: "Jooble" },
+  { value: "jsearch", label: "JSearch" }
+] as const;
+
 export interface ApplicationEvent {
   id: string;
   fromStatus?: ApplicationStatus | null;

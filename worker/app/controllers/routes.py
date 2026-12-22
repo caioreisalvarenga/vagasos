@@ -8,13 +8,54 @@ from app.models.contracts import AtsPdfRequest, ScrapeRequest, ScrapeResponse
 from app.services.ats_analyzer_service import AtsAnalyzerService
 from app.services.pdf_generator_service import PdfGeneratorService
 from app.services.remote_job_scraper_service import (
+    AdzunaRemoteProvider,
+    AshbyRemoteProvider,
+    BreezyHrRemoteProvider,
+    GreenhouseCompanyRemoteProvider,
     GupyRemoteProvider,
+    HimalayasRemoteProvider,
+    JSearchRemoteProvider,
+    JobicyRemoteProvider,
     JobSpyRemoteProvider,
+    JoobleRemoteProvider,
+    LeverCompanyRemoteProvider,
+    PersonioRemoteProvider,
+    ProgramathorRemoteProvider,
+    RemotarRemoteProvider,
+    RemotiveRemoteProvider,
+    RemoteOkRemoteProvider,
     RemoteJobScraperService,
+    SmartRecruitersRemoteProvider,
+    WeWorkRemotelyRemoteProvider,
+    WorkableRemoteProvider,
+    WorkingNomadsRemoteProvider,
 )
 
 router = APIRouter()
-scraper = RemoteJobScraperService([GupyRemoteProvider(), JobSpyRemoteProvider()])
+scraper = RemoteJobScraperService([
+    GupyRemoteProvider(),
+    JobSpyRemoteProvider(),
+    ProgramathorRemoteProvider(),
+    RemotarRemoteProvider(),
+    RemotiveRemoteProvider(),
+    RemoteOkRemoteProvider(),
+    HimalayasRemoteProvider(),
+    JobicyRemoteProvider(),
+    WorkingNomadsRemoteProvider(),
+    WeWorkRemotelyRemoteProvider(),
+    # ponto 2: boards públicos por empresa (ativam via env)
+    GreenhouseCompanyRemoteProvider(),
+    LeverCompanyRemoteProvider(),
+    AshbyRemoteProvider(),
+    WorkableRemoteProvider(),
+    SmartRecruitersRemoteProvider(),
+    PersonioRemoteProvider(),
+    BreezyHrRemoteProvider(),
+    # ponto 3: APIs com chave (ativam via env)
+    AdzunaRemoteProvider(),
+    JoobleRemoteProvider(),
+    JSearchRemoteProvider(),
+])
 ats = AtsAnalyzerService()
 pdf = PdfGeneratorService()
 
@@ -33,6 +74,18 @@ async def healthz():
 @router.get("/readyz")
 async def readyz():
     return {"ready": True}
+
+
+@router.get("/metrics/sources")
+async def source_metrics(x_internal_token: str | None = Header(default=None)):
+    _check_internal(x_internal_token)
+    return scraper.metrics()
+
+
+@router.post("/scrape/run-scheduled")
+async def run_scheduled(x_internal_token: str | None = Header(default=None)):
+    _check_internal(x_internal_token)
+    return await scraper.scheduled_run()
 
 
 @router.post("/scrape-remote", response_model=ScrapeResponse)

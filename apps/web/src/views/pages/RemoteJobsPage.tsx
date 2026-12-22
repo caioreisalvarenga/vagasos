@@ -7,6 +7,7 @@ import { useProfile } from "../../controllers/useProfile";
 import { api } from "../../models/api";
 import { useToast } from "../components/Toasts";
 import type { Job, RemoteJobFilter } from "../../models/types";
+import { JOB_SOURCE_OPTIONS } from "../../models/types";
 
 const PAGE_SIZE_OPTIONS = [10];
 
@@ -28,16 +29,13 @@ const loadInitialFilter = (): RemoteJobFilter => {
   } catch { return defaultFilter; }
 };
 
-const SOURCE_LABELS: Record<string, string> = {
-  indeed: "Indeed",
-  linkedin: "LinkedIn",
-  glassdoor: "Glassdoor",
-  google: "Google Jobs",
-  gupy: "Gupy"
-};
+const SOURCE_LABELS: Record<string, string> = Object.fromEntries(
+  JOB_SOURCE_OPTIONS.map((o) => [o.value, o.label])
+);
 
 function sourceLabel(source: string) {
-  return SOURCE_LABELS[source?.toLowerCase?.()] ?? source ?? "Vaga";
+  const key = (source ?? "").toLowerCase();
+  return SOURCE_LABELS[key] ?? source ?? "Vaga";
 }
 
 function formatSalary(job: Job) {
@@ -355,11 +353,9 @@ export function RemoteJobsPage() {
               onChange={(e) => updateFilter({ source: e.target.value || undefined })}
             >
               <option value="">Todas as plataformas</option>
-              <option value="indeed">Indeed</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="glassdoor">Glassdoor</option>
-              <option value="google">Google Jobs</option>
-              <option value="gupy">Gupy</option>
+              {JOB_SOURCE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </select>
           </label>
 

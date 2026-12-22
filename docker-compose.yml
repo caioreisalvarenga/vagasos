@@ -1,4 +1,4 @@
-version: "3.9"
+name: vagasos
 
 services:
   db:
@@ -57,6 +57,25 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: gemini-2.0-flash
       PDF_OUTPUT_DIR: /data/pdfs
+      # Ponto 1: boards por empresa (CSV) - preencha para ampliar sem código
+      GREENHOUSE_BOARDS: ${GREENHOUSE_BOARDS:-}
+      LEVER_COMPANIES: ${LEVER_COMPANIES:-}
+      ASHBY_BOARDS: ${ASHBY_BOARDS:-}
+      WORKABLE_ACCOUNTS: ${WORKABLE_ACCOUNTS:-}
+      SMARTRECRUITERS_COMPANIES: ${SMARTRECRUITERS_COMPANIES:-}
+      PERSONIO_COMPANIES: ${PERSONIO_COMPANIES:-}
+      BREEZY_COMPANIES: ${BREEZY_COMPANIES:-}
+      # Ponto 3: APIs com chave
+      ADZUNA_APP_ID: ${ADZUNA_APP_ID:-}
+      ADZUNA_APP_KEY: ${ADZUNA_APP_KEY:-}
+      JOOBLE_API_KEY: ${JOOBLE_API_KEY:-}
+      JSEARCH_API_KEY: ${JSEARCH_API_KEY:-}
+      # Ponto 4: agendamento/cache/rate-limit
+      SCRAPE_SCHEDULE_ENABLED: ${SCRAPE_SCHEDULE_ENABLED:-false}
+      SCRAPE_INTERVAL_MINUTES: ${SCRAPE_INTERVAL_MINUTES:-60}
+      SCRAPE_QUERIES: ${SCRAPE_QUERIES:-desenvolvedor remoto,php,laravel,react,nextjs,nodejs,python}
+      SCRAPE_CACHE_TTL_SECONDS: ${SCRAPE_CACHE_TTL_SECONDS:-300}
+      SCRAPE_MIN_INTERVAL_SECONDS: ${SCRAPE_MIN_INTERVAL_SECONDS:-30}
     volumes:
       - worker_data:/data
     ports:
