@@ -21,6 +21,67 @@ type WorkerJob = {
 };
 
 export class SearchRemoteJobsUseCase {
+  /** Ponto 4: usado pelo scheduler da API para persistir vagas no Postgres (multi-query). */
+  async executeScheduledScrape(query: string) {
+    const now = Date.now();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 30_000);
+    try {
+      const workerRes = await fetch(`${env.WORKER_BASE_URL}/scrape-remote`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-internal-token": env.WORKER_INTERNAL_TOKEN
+        },
+        body: JSON.stringify({ query, workMode: "REMOTE", includeUndisclosedSalary: true, sort: "recent", postedWithinHours: 168 }),
+        signal: controller.signal
+      });
+      if (!workerRes.ok) return { query, persisted: 0, ok: false };
+      const { jobs } = (await workerRes.json()) as { jobs: WorkerJob[] };
+      const remoteJobs = (jobs ?? []).filter((j) => j?.workMode === "REMOTE" && j?.source && j?.sourceUrl);
+      const chunkSize = 10;
+      let persisted = 0;
+      for (let i = 0; i < remoteJobs.length; i += chunkSize) {
+        const chunk = remoteJobs.slice(i, i + chunkSize);
+        await Promise.all(chunk.map((j) =>
+          prisma.job.upsert({
+            where: { source_sourceUrl: { source: j.source, sourceUrl: j.sourceUrl } },
+            create: {
+              externalId: j.externalId ?? null,
+              source: j.source,
+              sourceUrl: j.sourceUrl,
+              company: j.company,
+              title: j.title,
+              description: j.description,
+              workMode: "REMOTE",
+              salaryMin: j.salaryMin ?? null,
+              salaryMax: j.salaryMax ?? null,
+              salaryCurrency: j.salaryCurrency ?? null,
+              salaryPeriodicity: j.salaryPeriodicity ?? null,
+              salaryDisclosed: Boolean(j.salaryDisclosed),
+              postedAt: j.postedAt ? new Date(j.postedAt) : null
+            },
+            update: {
+              title: j.title,
+              description: j.description,
+              company: j.company,
+              salaryMin: j.salaryMin ?? null,
+              salaryMax: j.salaryMax ?? null,
+              salaryCurrency: j.salaryCurrency ?? null,
+              salaryPeriodicity: j.salaryPeriodicity ?? null,
+              salaryDisclosed: Boolean(j.salaryDisclosed),
+              postedAt: j.postedAt ? new Date(j.postedAt) : null
+            }
+          })
+        ));
+        persisted += chunk.length;
+      }
+      return { query, persisted, ok: true, ms: Date.now() - now };
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async execute(userId: string, filter: RemoteJobFilter) {
     // 1) Best-effort scrape: if worker fails, still return persisted jobs.
     if (filter.refresh) try {

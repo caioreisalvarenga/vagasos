@@ -35,6 +35,10 @@ services:
       PDF_OUTPUT_DIR: /data/pdfs
       CV_OUTPUT_DIR: /app/data/cvs
       MAIL_FROM: "VagaOS <no-reply@vagaos.local>"
+      # Ponto 4: scheduler da API persiste vagas no Postgres (upsert)
+      SCRAPE_SCHEDULE_ENABLED: ${SCRAPE_SCHEDULE_ENABLED:-false}
+      SCRAPE_INTERVAL_MINUTES: ${SCRAPE_INTERVAL_MINUTES:-60}
+      SCRAPE_QUERIES: ${SCRAPE_QUERIES:-desenvolvedor remoto,php,laravel,react,nextjs,nodejs,python}
     depends_on:
       db:
         condition: service_healthy

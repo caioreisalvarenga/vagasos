@@ -37,6 +37,29 @@ await app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
 const mail = createMailSender();
 const authService = new AuthService();
 const resetService = new PasswordResetService(mail, authService);
+const searchRemoteJobs = new SearchRemoteJobsUseCase();
+
+const startScrapeScheduler = () => {
+  const enabled = (process.env.SCRAPE_SCHEDULE_ENABLED ?? "false").toLowerCase() === "true";
+  if (!enabled) return;
+  const intervalMin = Math.max(5, Number(process.env.SCRAPE_INTERVAL_MINUTES ?? "60"));
+  const rawQueries = process.env.SCRAPE_QUERIES ?? "desenvolvedor remoto,php,laravel,react,nextjs,nodejs,python";
+  const queries = rawQueries.split(",").map((q) => q.trim()).filter(Boolean).slice(0, 10);
+  const run = async () => {
+    for (const q of queries) {
+      try {
+        // refresh=true persiste no Postgres (upsert) via fluxo existente
+        await searchRemoteJobs.executeScheduledScrape(q);
+        app.log.info({ q }, "scheduled scrape persisted");
+      } catch (e) {
+        app.log.warn({ q, err: e }, "scheduled scrape failed");
+      }
+    }
+  };
+  setTimeout(() => { void run(); }, 20_000);
+  setInterval(() => { void run(); }, intervalMin * 60_000);
+  app.log.info({ intervalMin, queries: queries.length }, "scrape scheduler enabled");
+};
 
 app.get("/healthz", async () => ({ ok: true }));
 app.get("/metrics", async () => ({
@@ -55,7 +78,7 @@ app.get("/readyz", async (_req, reply) => {
 });
 
 await app.register(async (r) => authController(r, { auth: authService, reset: resetService }), { prefix: "/api/auth" });
-await app.register(async (r) => jobController(r, { searchRemoteJobs: new SearchRemoteJobsUseCase() }), { prefix: "/api/jobs" });
+await app.register(async (r) => jobController(r, { searchRemoteJobs }), { prefix: "/api/jobs" });
 await app.register(async (r) => applicationController(r), { prefix: "/api/applications" });
 await app.register(async (r) => atsPdfController(r, { analyzeAndPdf: new AnalyzeAndGeneratePdfUseCase() }), { prefix: "/api/ats" });
 await app.register(async (r) => profileController(r), { prefix: "/api/profile" });
@@ -77,4 +100,5 @@ const close = async () => {
 process.on("SIGINT", close);
 process.on("SIGTERM", close);
 
+startScrapeScheduler();
 await app.listen({ port: env.PORT, host: "0.0.0.0" });
