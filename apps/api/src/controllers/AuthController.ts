@@ -1,8 +1,8 @@
-import type { FastifyInstance } from "fastify";
+﻿import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { env } from "../infrastructure/env.js";
 import { authenticate } from "../middleware/authenticate.js";
-import { passwordPolicy, registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "../models/auth.js";
+import { passwordPolicy, registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema, resetPasswordCodeSchema } from "../models/auth.js";
 import { AuthService } from "../useCases/auth/AuthService.js";
 import { PasswordResetService } from "../useCases/auth/PasswordResetService.js";
 
@@ -60,12 +60,18 @@ export async function authController(
   app.post("/forgot-password", veryStrictLimit, async (req, reply) => {
     const { email } = forgotPasswordSchema.parse(req.body);
     await reset.forgotPassword(email);
-    return reply.send({ message: "Se o e-mail existir, enviaremos instruções de redefinição." });
+    return reply.send({ message: "Se o e-mail existir, enviaremos um link e um código de redefinição." });
   });
 
   app.post("/reset-password", strictAuthLimit, async (req, reply) => {
     const { token, newPassword } = resetPasswordSchema.parse(req.body);
     await reset.resetPassword(token, newPassword);
+    return reply.send({ message: "Senha redefinida com sucesso." });
+  });
+
+  app.post("/reset-password-code", strictAuthLimit, async (req, reply) => {
+    const { email, code, newPassword } = resetPasswordCodeSchema.parse(req.body);
+    await reset.resetPasswordWithCode(email, code, newPassword);
     return reply.send({ message: "Senha redefinida com sucesso." });
   });
 

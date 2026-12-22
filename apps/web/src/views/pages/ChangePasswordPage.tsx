@@ -1,6 +1,7 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../controllers/useAuth";
+import { PasswordStrength } from "../components/PasswordStrength";
 
 export function ChangePasswordPage() {
   const { changePassword } = useAuth();
@@ -55,10 +56,11 @@ export function ChangePasswordPage() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={6}
               autoComplete="new-password"
             />
-            <p className="mt-1 text-xs text-slate-500">Mínimo de 8 caracteres, com ao menos 1 letra e 1 número.</p>
+            <p className="mt-1 text-xs text-slate-500">Mínimo de 6 caracteres. Senha forte é recomendada.</p>
+            <PasswordStrength password={newPassword} />
           </div>
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-300">Confirmar nova senha</label>
@@ -69,7 +71,7 @@ export function ChangePasswordPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
-              minLength={8}
+              minLength={6}
               autoComplete="new-password"
             />
           </div>

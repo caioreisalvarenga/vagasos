@@ -1,7 +1,8 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../controllers/useAuth";
 import { AuthLayout } from "../components/AuthLayout";
+import { PasswordStrength } from "../components/PasswordStrength";
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -18,7 +19,8 @@ export function RegisterPage() {
         <div>
           <label className="block text-sm font-medium mb-1 text-slate-300">Senha</label>
           <input className={inputCls} type="password" placeholder="Crie uma senha" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={6} />
-          <p className="text-xs text-slate-500 mt-1">Mínimo de 6 caracteres. Uma senha forte é recomendada, mas não obrigatória.</p>
+          <p className="text-xs text-slate-500 mt-1">Mínimo de 6 caracteres. Senha forte é recomendada.</p>
+          <PasswordStrength password={form.password} />
         </div>
         {register.error && <p className="text-red-400 text-sm">{(register.error as Error).message}</p>}
         {register.data && <p className="text-emerald-400 text-sm">Conta criada com sucesso. <Link to="/login" className="underline text-indigo-400">Entrar</Link></p>}

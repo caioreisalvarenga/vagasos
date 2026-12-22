@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, setAccessToken } from "../models/api";
 import type { User } from "../models/types";
 
@@ -49,6 +49,11 @@ export function useAuth() {
       api<{ message: string }>("/api/auth/reset-password", { method: "POST", body: JSON.stringify(input) })
   });
 
+  const resetWithCode = useMutation({
+    mutationFn: (input: { email: string; code: string; newPassword: string }) =>
+      api<{ message: string }>("/api/auth/reset-password-code", { method: "POST", body: JSON.stringify(input) })
+  });
+
   const changePassword = useMutation({
     mutationFn: (input: { currentPassword: string; newPassword: string }) =>
       api<{ message: string }>("/api/auth/change-password", { method: "POST", body: JSON.stringify(input) }),
@@ -59,5 +64,5 @@ export function useAuth() {
     }
   });
 
-  return { user: me.data ?? null, loading: me.isLoading, login, register, logout, forgot, reset, changePassword };
+  return { user: me.data ?? null, loading: me.isLoading, login, register, logout, forgot, reset, resetWithCode, changePassword };
 }

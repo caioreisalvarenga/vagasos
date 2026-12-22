@@ -1,13 +1,11 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
-// Política mínima: reduz risco de senhas triviais sem bloquear uso normal.
+// Política mínima: não bloqueia o usuário, mas a UI orienta senha forte.
 export const passwordPolicy = z
   .string()
-  .min(8, "Senha deve ter no mínimo 8 caracteres")
+  .min(6, "Senha deve ter no mínimo 6 caracteres")
   .max(128, "Senha muito longa")
-  .regex(/^\S+$/, "Senha não pode conter espaços")
-  .regex(/[A-Za-z]/, "Senha deve conter ao menos uma letra")
-  .regex(/\d/, "Senha deve conter ao menos um número");
+  .regex(/^\S+$/, "Senha não pode conter espaços");
 
 export const registerSchema = z.object({
   email: z.string().email().transform((v) => v.toLowerCase().trim()),
@@ -24,7 +22,13 @@ export const forgotPasswordSchema = z.object({
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string().min(32),
+  token: z.string().min(16, "Código/token inválido"),
+  newPassword: passwordPolicy
+});
+
+export const resetPasswordCodeSchema = z.object({
+  email: z.string().email().transform((v) => v.toLowerCase().trim()),
+  code: z.string().trim().regex(/^\d{6}$/, "Código deve ter 6 dígitos"),
   newPassword: passwordPolicy
 });
 
